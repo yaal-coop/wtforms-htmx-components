@@ -289,6 +289,25 @@ def _suggestions_asked(form: Any) -> bool:
     return _parse_request(headers).source_id == form.suggestions.id
 
 
+def _wants_suggestions(form: Any, query: str) -> bool:
+    """Tell whether the listbox shows suggestions.
+
+    The user asked for them, or the query is not empty. A form submitted
+    by a button that is not part of a combobox, such as Save, gets the
+    listbox closed. Without JavaScript, Enter in a query input submits the
+    form with its first button, often the search button of a combobox:
+    every combobox with a query then shows its suggestions.
+    """
+    if _suggestions_asked(form):
+        return True
+
+    if not query:
+        return False
+
+    submitter = _root_of(form).submitter
+    return submitter is None or isinstance(submitter._form, _ComboboxInnerForm)
+
+
 def _query_event(min_query_length: int) -> str | None:
     """Return the event of the query declaration: also focus for an empty query."""
     if min_query_length:
@@ -309,14 +328,15 @@ def _make_single_choices(
     """Build the choices callable of the single combobox suggestions.
 
     No suggestions for a query shorter than min_length, nor with
-    close_on_match when the query is the label of the stored value. An
-    empty query only gets suggestions when the user asks for them. With
-    allow_custom_value, a "create" choice for the raw query comes last.
+    close_on_match when the query is the label of the stored value. A
+    posted form or an empty query only gets suggestions when the user
+    asks for them. With allow_custom_value, a "create" choice for the raw
+    query comes last.
     """
 
     def _choices(form: Any, _field: Any) -> list[SelectChoice]:
         query = (form.query.data or "").strip()
-        if len(query) < min_length or not (query or _suggestions_asked(form)):
+        if len(query) < min_length or not _wants_suggestions(form, query):
             return []
 
         if close_on_match and (value := form.value.data) and query == label_for(value):
@@ -345,15 +365,15 @@ def _make_multi_choices(
     """Build the choices callable of the multi combobox suggestions.
 
     Picked values are left out. A query shorter than min_length or a
-    reached MaxItems cap gives no suggestions. An empty query only gets
-    suggestions when the user asks for them. With allow_custom_value, a
-    "create" choice for the raw query comes last unless the query is
-    already picked.
+    reached MaxItems cap gives no suggestions. A posted form or an empty
+    query only gets suggestions when the user asks for them. With
+    allow_custom_value, a "create" choice for the raw query comes last
+    unless the query is already picked.
     """
 
     def _choices(form: Any, _field: Any) -> list[SelectChoice]:
         query = (form.query.data or "").strip()
-        if len(query) < min_length or not (query or _suggestions_asked(form)):
+        if len(query) < min_length or not _wants_suggestions(form, query):
             return []
 
         picked = list(form.value.data or [])
@@ -524,6 +544,10 @@ def _composite_validator(validator: Any) -> Any:
     return validator
 
 
+class _ComboboxInnerForm(HtmxForm):
+    """Base class of the inner forms."""
+
+
 class _InnerMeta:
     """Meta of the inner forms: their fields have no validators to show inline.
 
@@ -621,7 +645,7 @@ def _build_single_inner_form(
     attrs["post_process"] = post_process
     attrs["_remove_label"] = _static_or_none(remove_label)
     attrs["Meta"] = _InnerMeta
-    return type("_ComboboxSingleInnerForm", (HtmxForm,), attrs)
+    return type("_ComboboxSingleInnerForm", (_ComboboxInnerForm,), attrs)
 
 
 class ComboboxSingleField(ComboboxField):
@@ -763,7 +787,7 @@ def _build_multi_inner_form(
 
     attrs["_remove_label"] = _static_or_none(remove_label)
     attrs["Meta"] = _InnerMeta
-    return type("_ComboboxMultiInnerForm", (HtmxForm,), attrs)
+    return type("_ComboboxMultiInnerForm", (_ComboboxInnerForm,), attrs)
 
 
 class ComboboxMultiField(ComboboxField):

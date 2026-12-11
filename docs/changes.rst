@@ -6,6 +6,9 @@ Version 0.4.0
 
 Unreleased
 
+- A form posted by another button, such as Save, renders the listbox
+  closed. Before, a query left in the input opened it, and it could hide
+  the error message.
 - The ``remove_label`` of the field also applies to a custom chips widget
   without its own ``remove_label``.
 - A ``Disabled`` combobox fails the validation on a forged suggestion or

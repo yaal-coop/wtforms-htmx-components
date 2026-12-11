@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 from werkzeug.datastructures import MultiDict
 from wtforms import SelectChoice
+from wtforms import SubmitField
 from wtforms.validators import DataRequired
 from wtforms.validators import Disabled
 from wtforms.validators import ReadOnly
@@ -1248,6 +1249,32 @@ def test_min_query_length_zero_closes_the_listbox_after_another_submit():
     """An empty query gives no suggestions when another button submits the form."""
     form = _OpenSingleForm(_formdata({"country-query": "", "country-value": ""}))
     assert _values(form.country) == []
+
+
+class _SaveForm(HtmxForm):
+    class Meta:
+        csrf = False
+
+    country = ComboboxSingleField("Country", suggest=_suggest, label_for=_label)
+    countries = ComboboxMultiField("Countries", suggest=_suggest, label_for=_label)
+    save = SubmitField("Save")
+
+
+@pytest.mark.parametrize("prefix", ["country", "countries"])
+def test_save_keeps_the_listbox_closed(prefix):
+    """A query posted by another button, such as Save, gets no suggestions."""
+    form = _SaveForm(_formdata({f"{prefix}-query": "fra", "save": "Save"}))
+    field = getattr(form, prefix)
+    assert field.suggestions.choices == []
+    assert 'aria-expanded="false"' in str(field())
+
+
+def test_search_of_another_combobox_opens_the_listbox():
+    """Enter without JS submits the first search button: other queries get suggestions."""
+    form = _SaveForm(
+        _formdata({"countries-query": "fra", "country-query": "", "country-search": ""})
+    )
+    assert _values(form.countries) == ["FR"]
 
 
 def test_min_query_length_zero_suggests_on_search():
