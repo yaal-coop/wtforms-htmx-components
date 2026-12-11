@@ -8,6 +8,8 @@ Unreleased
 
 - ``combobox.js``: :kbd:`Enter` no longer picks a suggestion after
   :kbd:`Esc` closed the listbox.
+- A single combobox submitted with an empty query input clears its
+  value. Before, the old value came back.
 - ``ComboboxField.label_for`` gives the ``label_for`` callable of the
   field.
 

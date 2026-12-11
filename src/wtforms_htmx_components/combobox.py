@@ -532,6 +532,25 @@ def _query_render_kw(
     return render_kw
 
 
+def _sync_single_query(form: Any, label_for: Callable[[Any], str]) -> None:
+    """Clear the value of an emptied query, or fill an empty query with the label.
+
+    The user empties the query to clear the value. A locked field posts
+    no query, and a disabled one no value: both keep their value. A value
+    with an empty label renders an empty query, which does not clear it.
+    """
+    value = form.value.data
+    if not value or (form.query.data or "").strip():
+        return
+
+    label = label_for(value)
+    if form.query.raw_data and form.value.raw_data and str(label).strip():
+        form.value.data = ""
+        return
+
+    form.query.data = label
+
+
 def _build_single_inner_form(
     *,
     choices_cb: Callable[..., list[SelectChoice]],
@@ -578,10 +597,8 @@ def _build_single_inner_form(
         attrs["search"] = ButtonField(search_label).triggers("suggestions")
 
     def post_process(self: Any, formdata: Any = None) -> None:
-        # Seed the query before the choices callables run again.
-        if not self.query.data and self.value.data:
-            self.query.data = label_for(self.value.data)
-
+        # Before the choices callables run again.
+        _sync_single_query(self, label_for)
         HtmxForm.post_process(self, formdata)
 
     attrs["post_process"] = post_process
@@ -594,7 +611,8 @@ class ComboboxSingleField(ComboboxField):
     """Single-value combobox.
 
     Typing in the query input refreshes the suggestions. Clicking a
-    suggestion stores its value and shows its label. ``.data`` is the
+    suggestion stores its value and shows its label. Submitting an empty
+    query input clears the value. ``.data`` is the
     stored value, for example ``"FR"``, or what ``coerce`` makes of it.
     The validators get the form that holds the field, and their errors
     show on the field.

@@ -76,6 +76,37 @@ def test_single_initial_render_from_obj_seeds_label():
     assert form.country.value.data == "FR"
 
 
+@pytest.mark.parametrize("query", ["", "  "])
+def test_single_posted_empty_query_clears_the_value(query):
+    """Clearing the query input clears the stored value."""
+    form = _SingleForm(
+        _formdata({"country-value": "FR", "country-query": query}),
+        obj=_State(country="FR"),
+    )
+    assert not form.country.data
+    assert form.country.query.data == query
+    assert 'name="country-value" type="hidden" value=""' in str(form.country())
+
+
+def test_single_value_without_posted_query_keeps_the_value():
+    """Formdata without the query keeps the value and shows its label."""
+    form = _SingleForm(_formdata({"country-value": "FR"}))
+    assert form.country.data == "FR"
+    assert form.country.query.data == "France"
+
+
+def test_single_pick_from_an_empty_query_stores_the_pick():
+    """A suggestion picked from an empty query replaces the old value."""
+    form = _OpenSingleForm(
+        _formdata(
+            {"country-value": "FR", "country-query": "", "country-suggestions": "DE"}
+        ),
+        obj=_State(country="FR"),
+    )
+    assert form.country.data == "DE"
+    assert form.country.query.data == "Germany"
+
+
 def test_single_populate_obj_writes_scalar():
     """populate_obj writes the stored value, not a dict."""
     state = _State(country="FR")
@@ -1037,6 +1068,30 @@ def test_disabled_accepts_no_posted_value():
         _formdata({"countries-query": ""}), obj=SimpleNamespace(countries=["FR"])
     )
     assert form.validate()
+
+
+def test_single_disabled_keeps_its_value_on_a_forged_empty_query():
+    """An empty query posted to a disabled single field does not clear it."""
+    form = _single_form_class(validators=[Disabled()])(
+        _formdata({"country-query": ""}), obj=SimpleNamespace(country="FR")
+    )
+    assert form.validate()
+    assert form.country.data == "FR"
+
+
+def test_single_value_with_an_empty_label_survives_a_round_trip():
+    """A value whose label is empty is kept when the form is posted unchanged."""
+
+    class F(HtmxForm):
+        class Meta:
+            csrf = False
+
+        country = ComboboxSingleField(
+            "Country", suggest=_suggest, label_for=lambda v: ""
+        )
+
+    form = F(_formdata({"country-value": "XX", "country-query": ""}))
+    assert form.country.data == "XX"
 
 
 def test_readonly_reads_initial_values_given_as_a_dict():
