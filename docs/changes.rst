@@ -4,7 +4,7 @@ Changes
 Version 0.4.0
 -------------
 
-Unreleased
+Released 2026-12-11
 
 - Breaking: a single combobox shows its value in the query input, not
   in a chip. Its value renders as a hidden input and a ``×`` button
