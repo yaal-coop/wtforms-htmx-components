@@ -1,6 +1,19 @@
 Changes
 =======
 
+Version 0.4.1
+-------------
+
+Unreleased
+
+- ``combobox.js``: a click outside a single combobox, on the page
+  background for example, puts the label of the value back in the
+  input. Before, only a move to another field did.
+- ``combobox.js``: :kbd:`Enter` in the query input submits the form when
+  there is no option to pick, no text typed but not picked, and the
+  first button of the form is not part of a combobox, such as a Save
+  button placed first.
+
 Version 0.4.0
 -------------
 

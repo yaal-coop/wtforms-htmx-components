@@ -13,7 +13,7 @@ The combobox works without JavaScript. This package adds:
   listbox;
 - <kbd>Backspace</kbd> in an empty input to remove the last chip;
 - the label of the value back in the input of a single combobox when the
-  focus moves to another field;
+  focus moves to another field, or on a click outside it;
 - the focus back on the input after an htmx swap.
 - a `combobox:change` event on the `[data-combobox]` element each time a
   value is added or removed, so other fields can listen to it.

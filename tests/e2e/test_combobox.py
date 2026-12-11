@@ -628,3 +628,68 @@ def test_combobox_change_event_on_single_pick(page, nav):
     expect(page.locator("#country-suggestions [role='option']").first).to_be_visible()
     page.locator("#country-suggestions button", has_text="Germany").click()
     assert _changes(page, 1) == [["country", ["DE"]]]
+
+
+def test_combobox_single_click_on_the_background_restores_the_label(page, nav):
+    """A click on a part of the page that takes no focus restores the label."""
+    _goto(page, nav)
+    query = page.locator("input#country-query")
+    query.fill("Fran")
+    expect(page.locator("#country-suggestions [role='option']").first).to_be_visible()
+    page.get_by_role("heading", name="Combobox", exact=True).click()
+    expect(query).to_have_value("France")
+
+
+def test_combobox_single_pointer_on_a_submit_button_keeps_the_typed_text(page, nav):
+    """Pressing a submit button keeps the text, even where it takes no focus."""
+    _goto(page, nav)
+    query = page.locator("input#country-query")
+    query.fill("Fran")
+    page.get_by_role("button", name="Save").dispatch_event("pointerdown")
+    expect(query).to_have_value("Fran")
+
+
+def _saves(request):
+    return request.method == "POST" and "first-save" in (request.post_data or "")
+
+
+_PREPEND_SAVE = """() => {
+  const save = document.createElement("button");
+  save.type = "submit";
+  save.name = "first-save";
+  save.textContent = "First save";
+  document.querySelector("#countries-query").form.prepend(save);
+}"""
+
+
+def test_enter_submits_when_the_default_button_is_outside_the_comboboxes(page, nav):
+    """Enter without an option to pick clicks a default button placed first."""
+    _goto(page, nav)
+    page.evaluate(_PREPEND_SAVE)
+    with page.expect_request(_saves):
+        page.locator("input#countries-query").press("Enter")
+
+
+def test_enter_does_not_submit_text_typed_but_not_picked(page, nav):
+    """Enter keeps a typed query on the page, even before its options arrive."""
+    _goto(page, nav)
+    page.evaluate(_PREPEND_SAVE)
+    query = page.locator("input#countries-query")
+    query.fill("zzz")
+    expect(page.locator("#countries-suggestions [role='option']")).to_have_count(0)
+    with (
+        pytest.raises(PlaywrightTimeoutError),
+        page.expect_request(_saves, timeout=1_000),
+    ):
+        query.press("Enter")
+    expect(query).to_have_value("zzz")
+
+
+def test_combobox_single_pointer_that_keeps_the_focus_restores_nothing(page, nav):
+    """A pointer outside the combobox that does not move the focus keeps the text."""
+    _goto(page, nav)
+    query = page.locator("input#country-query")
+    query.fill("Fran")
+    page.locator("body").dispatch_event("pointerdown")
+    expect(query).to_be_focused()
+    expect(query).to_have_value("Fran")

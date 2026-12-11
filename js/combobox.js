@@ -10,6 +10,29 @@
     return Array.from(root.querySelectorAll(OPTION));
   }
 
+  function submits(element) {
+    return element?.type === "submit" || element?.type === "image";
+  }
+
+  // The button that Enter clicks: the first submit button of the form, in
+  // tree order. form.elements leaves out image inputs.
+  function defaultButton(form) {
+    if (!form) return null;
+    const candidates = document.querySelectorAll(
+      "button, input[type=submit], input[type=image]",
+    );
+    return Array.from(candidates).find((el) => el.form === form && submits(el));
+  }
+
+  // Text typed but not picked. The label of a single combobox's value is
+  // not pending.
+  function hasPendingQuery(root, input) {
+    const text = input.value.trim();
+    const label = root.querySelector("[data-combobox-label]")?.dataset
+      .comboboxLabel;
+    return !!text && text !== label?.trim();
+  }
+
   document.addEventListener("keydown", function (e) {
     const target = e.target;
 
@@ -93,17 +116,24 @@
       return;
     }
 
-    // Enter in the input picks the first option. Otherwise the browser
-    // would click the first button of the form, which can be a chip's ×.
-    // A closed listbox has no option to pick.
+    // Enter in the input picks the first option of an open listbox. Text
+    // typed but not picked never submits: its options may still be on
+    // their way. Otherwise Enter submits the form, unless the first button
+    // of the form is part of a combobox, such as a chip's ×.
     if (e.key === "Enter" && target.matches?.('[role="combobox"]')) {
       const root = target.closest(ROOT);
       if (!root) return;
-      e.preventDefault();
-      if (root.dataset.comboboxClosed) return;
-      const buttons = optionButtons(root);
+      const buttons = root.dataset.comboboxClosed ? [] : optionButtons(root);
       if (buttons.length) {
+        e.preventDefault();
         buttons[0].click();
+        return;
+      }
+      if (
+        hasPendingQuery(root, target) ||
+        defaultButton(target.form)?.closest(ROOT)
+      ) {
+        e.preventDefault();
       }
       return;
     }
@@ -164,18 +194,34 @@
   // single combobox holds the label in data-combobox-label.
   function restoreLabel(root) {
     const input = root.querySelector('[role="combobox"]');
-    const label = root.querySelector("[data-combobox-label]")?.dataset.comboboxLabel;
+    const label = root.querySelector("[data-combobox-label]")?.dataset
+      .comboboxLabel;
     if (!input || label === undefined || !input.value.trim()) return;
     input.value = label;
   }
 
-  // Only a move to another field restores the label. A window switch has
-  // no relatedTarget, and a submit button posts the typed text, so that
-  // the server can reject it.
+  // A move to another field restores the label. A window switch moves the
+  // focus to no element and keeps the text. So does a submit button: it
+  // posts the typed text, so that the server can reject it.
   function movesToAnotherField(e) {
-    const next = e.relatedTarget;
-    return !!next && next.type !== "submit" && next.type !== "image";
+    return !!e.relatedTarget && !submits(e.relatedTarget);
   }
+
+  // A click outside the combobox, on the page background for example,
+  // moves the focus to no element: it restores the label too. A pointer
+  // that does not move the focus, such as a scroll, restores nothing.
+  // Safari does not focus a button on click: the pointer target tells a
+  // submit button apart, directly or through its label.
+  let pointerLeftRoot = null;
+  document.addEventListener("pointerdown", function (e) {
+    pointerLeftRoot = null;
+    const root = document.activeElement?.closest?.(ROOT);
+    if (!root || root.contains(e.target)) return;
+    const label = e.target.closest?.("label");
+    const control = label ? label.control : e.target.closest?.("button, input");
+    if (submits(control) || root.contains(control)) return;
+    pointerLeftRoot = root;
+  });
 
   // Moving the focus out of the combobox closes the listbox.
   document.addEventListener("focusout", function (e) {
@@ -183,7 +229,9 @@
     if (!root) return;
     if (e.relatedTarget?.closest?.(ROOT) === root) return;
     root.dataset.comboboxClosed = "true";
-    if (movesToAnotherField(e)) restoreLabel(root);
+    const clickedOut = !e.relatedTarget && pointerLeftRoot === root;
+    pointerLeftRoot = null;
+    if (movesToAnotherField(e) || clickedOut) restoreLabel(root);
   });
 
   // When an option has the focus, hovering another option moves the focus
@@ -220,7 +268,10 @@
     // Let htmx finish the swap before the listeners send their request.
     setTimeout(function () {
       root.dispatchEvent(
-        new CustomEvent("combobox:change", { bubbles: true, detail: { values } }),
+        new CustomEvent("combobox:change", {
+          bubbles: true,
+          detail: { values },
+        }),
       );
     });
   }
@@ -240,7 +291,9 @@
   htmx.onLoad(function (elt) {
     const inputs = elt.matches?.('[role="combobox"][autofocus]')
       ? [elt]
-      : Array.from(elt.querySelectorAll?.('[role="combobox"][autofocus]') || []);
+      : Array.from(
+          elt.querySelectorAll?.('[role="combobox"][autofocus]') || [],
+        );
     if (inputs.length === 0) return;
     const root = inputs[0].closest(ROOT);
     if (root && root.dataset.comboboxClosed) {

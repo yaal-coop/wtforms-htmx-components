@@ -941,17 +941,19 @@ Key                              Action
                                  Typing or a click on the input opens it
                                  again.
 :kbd:`Enter` in search input     Pick the first suggestion of an open listbox,
-                                 if any. Otherwise, do nothing, so the form's
-                                 first button (for example a chip's ``×``) is
-                                 not clicked.
+                                 if any. Otherwise, submit the form, unless
+                                 text is typed but not picked, or the first
+                                 button of the form is part of a combobox,
+                                 such as a chip's ``×``.
 :kbd:`Enter` on a suggestion     Activate the submit button (native)
 :kbd:`Backspace` in empty input  Remove the last chip (multi field)
 ================================ =============================================
 
 The script also keeps the query input of a single combobox in line with
-its value. When the focus moves to another field, text typed but not
-picked goes back to the label of the value. A submit button keeps the
-text, so :class:`~wtforms_htmx_components.NoPendingQuery` can reject it.
+its value. When the focus moves to another field, or on a click outside
+the combobox, text typed but not picked goes back to the label of the
+value. A submit button and a switch to another window keep the text,
+so :class:`~wtforms_htmx_components.NoPendingQuery` can reject it.
 A custom ``value_widget`` must set ``data-combobox-label`` to the label
 of the value for this to work. Emptying the input clears the
 value: the request sent while typing also swaps the value.
