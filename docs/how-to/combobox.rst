@@ -451,6 +451,24 @@ which is for the single field only.
      - Widget of the whole field. Default:
        :class:`~wtforms_htmx_components.ComboboxWidget`, for both fields.
 
+Put the exact match first
+-------------------------
+
+With ``combobox.js``, :kbd:`Enter` picks the first suggestion. If
+``suggest`` returns ``Etc/UTC`` before ``UTC``, typing ``UTC`` and
+pressing :kbd:`Enter` stores ``Etc/UTC``. Sort the exact match first in
+``suggest``, before the field keeps the first ``max_suggestions``:
+
+.. code-block:: python
+
+    def timezone_search(query, form):
+        q = query.lower()
+        matches = (SelectChoice(tz, tz) for tz in TIMEZONES if q in tz.lower())
+        return sorted(matches, key=lambda choice: choice.label.lower() != q)
+
+``sorted`` goes through the whole catalog. For a large catalog, look up
+the exact match on its own and yield it first.
+
 Cap the multi selection
 -----------------------
 
