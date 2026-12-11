@@ -518,8 +518,13 @@ Make the field read-only
 
 Add :class:`~wtforms.validators.ReadOnly` to the validators. A multi
 field renders its chips only, without remove button, search input or
-listbox. A single field renders a read-only text input with the label of
-its value, without ``×``, search button or listbox.
+listbox. Its chips container has ``role="group"`` and refers to the
+label with ``aria-labelledby``: the label has an ``id`` and no ``for``.
+A template that renders its own ``<label>`` sets its ``id`` to
+``field.label.id``. ``field.label.field_id``, the target of ``for``, is
+``None``.
+A single field renders a read-only text input with the label of its
+value, without ``×``, search button or listbox.
 The validation fails when the posted values differ from the initial
 ones, so a forged request cannot change them:
 
@@ -704,7 +709,8 @@ same from one version to the next:
   of the value;
 - ``data-combobox-chip`` on each chip, ``data-combobox-chip-label`` on its
   label, and ``data-value`` with its value;
-- ``data-combobox-remove`` on each ``×``;
+- ``data-combobox-remove`` on each ``×``, and ``data-combobox-search`` on
+  the search button;
 - ``data-combobox-closed="true"`` on the ``data-combobox`` element when
   ``combobox.js`` closes the listbox;
 - ``data-combobox-field``, which the application sets itself, as in

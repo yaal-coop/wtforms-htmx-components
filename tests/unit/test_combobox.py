@@ -664,6 +664,39 @@ def test_label_points_at_the_query_input():
     """The field's label targets the query input."""
     form = _MultiForm()
     assert 'for="countries-query"' in str(form.countries.label())
+    assert form.countries.label.field_id == "countries-query"
+
+
+@pytest.mark.parametrize("validator", [ReadOnly, Disabled])
+def test_locked_multi_chips_are_labelled_by_the_label(validator):
+    """A locked multi field has no query input: its chips are labelled by the label."""
+    form = _multi_form_class(validators=[validator()])(
+        obj=SimpleNamespace(countries=["FR"])
+    )
+    label = str(form.countries.label())
+    assert label == '<label id="countries-label">Countries</label>'
+    assert form.countries.label.field_id is None
+    assert form.countries.label.id == "countries-label"
+    root = str(form.countries()).split(">", 1)[0]
+    assert 'role="group"' in root
+    assert 'aria-labelledby="countries-label"' in root
+
+
+def test_locked_multi_keeps_the_given_labelling():
+    """aria-labelledby given to a locked multi field wins over the label's id."""
+    form = _multi_form_class(validators=[ReadOnly()])(
+        obj=SimpleNamespace(countries=["FR"])
+    )
+    root = str(form.countries(aria_labelledby="title")).split(">", 1)[0]
+    assert 'aria-labelledby="title"' in root
+    assert "countries-label" not in root
+
+
+def test_search_button_has_a_stable_data_attribute():
+    """The search button has data-combobox-search."""
+    search = str(_MultiForm().countries.search())
+    assert "data-combobox-search" in search
+    assert 'id="countries-search"' in search
 
 
 def test_aria_error_attributes_go_to_the_query_input():

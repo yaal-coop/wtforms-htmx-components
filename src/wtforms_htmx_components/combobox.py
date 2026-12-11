@@ -120,6 +120,36 @@ def _locked(field: Any) -> bool:
     return bool(field.flags.readonly or field.flags.disabled)
 
 
+class _ComboboxLabel(Label):
+    """Label of the query input, or of the chips of a locked multi combobox.
+
+    A read-only or disabled multi combobox has no query input. Its label
+    has an ``id`` and no ``for``: the chips container refers to it with
+    ``aria-labelledby``. ``field_id`` is then ``None``.
+    """
+
+    def __init__(self, field: Any, text: str) -> None:
+        self.text = text
+        self.id = f"{field.id}-label"
+        self._field = field
+
+    @property
+    def field_id(self) -> str | None:
+        if self._labels_chips():
+            return None
+
+        return self._field.form.query.id
+
+    def _labels_chips(self) -> bool:
+        return self._field._values_first and _locked(self._field)
+
+    def __call__(self, text: str | None = None, **kwargs: Any) -> Markup:
+        if self._labels_chips():
+            kwargs.setdefault("id", self.id)
+            kwargs.setdefault("for_", False)
+        return super().__call__(text, **kwargs)
+
+
 def _render_chip(
     *,
     name: str,
@@ -312,6 +342,10 @@ class ComboboxWidget:
     ) -> Markup:
         if field._values_first:
             attrs.update(query_attrs)
+            attrs.setdefault("role", "group")
+            label_id = getattr(field.label, "id", None)
+            if label_id and not {"aria-labelledby", "aria_labelledby"} & attrs.keys():
+                attrs["aria-labelledby"] = label_id
             return Markup(f"<div {html_params(**attrs)}>{field.value()}</div>")
 
         query = field.form.query
@@ -568,7 +602,7 @@ class ComboboxField(FormField):
         # The storage widget reads the readonly and disabled flags, even when
         # they are set on this field after construction.
         getattr(self.form, self._storage_name).flags = self.flags
-        self.label = Label(self.form.query.id, self.label.text)
+        self.label = _ComboboxLabel(self, self.label.text)
 
     def populate_obj(self, obj: Any, name: str) -> None:
         setattr(obj, name, self.data)
@@ -735,7 +769,9 @@ def _build_single_inner_form(
         ),
     }
     if search_label is not None:
-        attrs["search"] = ButtonField(search_label).triggers("suggestions")
+        attrs["search"] = ButtonField(
+            search_label, render_kw={"data-combobox-search": True}
+        ).triggers("suggestions")
 
     def post_process(self: Any, formdata: Any = None) -> None:
         # Before the choices callables run again.
@@ -897,7 +933,9 @@ def _build_multi_inner_form(
         ),
     }
     if search_label is not None:
-        attrs["search"] = ButtonField(search_label).triggers("suggestions")
+        attrs["search"] = ButtonField(
+            search_label, render_kw={"data-combobox-search": True}
+        ).triggers("suggestions")
 
     attrs["_remove_label"] = _static_or_none(remove_label)
     attrs["Meta"] = _InnerMeta

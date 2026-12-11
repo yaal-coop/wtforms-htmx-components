@@ -13,6 +13,12 @@ Unreleased
   there is no option to pick, no text typed but not picked, and the
   first button of the form is not part of a combobox, such as a Save
   button placed first.
+- A read-only or disabled multi combobox has an accessible name: its
+  chips container refers to the label with ``aria-labelledby``. Before,
+  the label pointed at a query input that was not rendered.
+  ``field.label.id`` gives the id of the label, and
+  ``field.label.field_id`` is ``None``.
+- The search button has ``data-combobox-search``.
 
 Version 0.4.0
 -------------
