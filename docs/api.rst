@@ -11,6 +11,7 @@ Composite fields
 .. autoclass:: ComboboxMultiField
 
 .. autoclass:: ComboboxField
+    :members: label_for
 
 Sub-widgets
 -----------

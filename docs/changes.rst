@@ -8,6 +8,8 @@ Unreleased
 
 - ``combobox.js``: :kbd:`Enter` no longer picks a suggestion after
   :kbd:`Esc` closed the listbox.
+- ``ComboboxField.label_for`` gives the ``label_for`` callable of the
+  field.
 
 Version 0.3.0
 -------------

@@ -291,6 +291,12 @@ class _MultiForm(HtmxForm):
     countries = ComboboxMultiField("Countries", suggest=_suggest, label_for=_label)
 
 
+def test_label_for_is_public():
+    """Both fields expose the label_for callable."""
+    assert _SingleForm().country.label_for is _label
+    assert _MultiForm().countries.label_for is _label
+
+
 def test_multi_data_is_list():
     """The multi field's data is not a dict."""
     form = _MultiForm()

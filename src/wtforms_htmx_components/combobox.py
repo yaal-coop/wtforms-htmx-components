@@ -413,6 +413,12 @@ class ComboboxField(FormField):
     """
 
     _storage_name: str = "value"
+    _label_for: Callable[[Any], str]
+
+    @property
+    def label_for(self) -> Callable[[Any], str]:
+        """The ``label_for`` callable given to the constructor."""
+        return self._label_for
 
     def _stored_values(self) -> list[str]:
         return _values_list(self.form.value.data)
