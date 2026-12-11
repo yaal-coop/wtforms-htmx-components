@@ -1,11 +1,13 @@
 Changes
 =======
 
-Version 0.3.1
+Version 0.4.0
 -------------
 
 Unreleased
 
+- A ``Disabled`` combobox fails the validation on a forged suggestion or
+  remove click. Before, the click changed the value.
 - ``combobox.js``: :kbd:`Enter` no longer picks a suggestion after
   :kbd:`Esc` closed the listbox.
 - A single combobox submitted with an empty query input clears its

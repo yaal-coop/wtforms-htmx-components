@@ -492,7 +492,10 @@ def _check_unchanged(_form: Any, field: ComboboxField) -> None:
 
 
 def _check_not_posted(_form: Any, field: ComboboxField) -> None:
-    if getattr(field.form, field._storage_name).raw_data:
+    # A forged suggestion or remove click changes the value without posting it.
+    inner = field.form
+    controls = (getattr(inner, field._storage_name), inner.suggestions, inner.remove)
+    if any(control.raw_data for control in controls):
         raise ValidationError(
             field.gettext("This field is disabled and cannot have a value.")
         )

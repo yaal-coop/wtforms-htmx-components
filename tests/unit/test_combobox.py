@@ -1070,6 +1070,23 @@ def test_disabled_accepts_no_posted_value():
     assert form.validate()
 
 
+@pytest.mark.parametrize(
+    ("form_class", "formdata", "obj"),
+    [
+        (_multi_form_class, {"countries-remove": "FR"}, {"countries": ["FR"]}),
+        (_multi_form_class, {"countries-suggestions": "DE"}, {"countries": ["FR"]}),
+        (_single_form_class, {"country-remove": "FR"}, {"country": "FR"}),
+        (_single_form_class, {"country-suggestions": "DE"}, {"country": "FR"}),
+    ],
+)
+def test_disabled_rejects_a_forged_click(form_class, formdata, obj):
+    """A suggestion or remove click posted to a disabled field does not validate."""
+    form = form_class(validators=[Disabled()])(
+        _formdata(formdata), obj=SimpleNamespace(**obj)
+    )
+    assert not form.validate()
+
+
 def test_single_disabled_keeps_its_value_on_a_forged_empty_query():
     """An empty query posted to a disabled single field does not clear it."""
     form = _single_form_class(validators=[Disabled()])(

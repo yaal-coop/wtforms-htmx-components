@@ -487,7 +487,8 @@ field before rendering:
         form.countries.validators.append(ReadOnly())
 
 :class:`~wtforms.validators.Disabled` works the same way, and the field
-does not send its values. A custom chips widget reads
+does not send its values. The validation fails when the request posts
+a value, a suggestion click or a remove click for it. A custom chips widget reads
 ``field.flags.readonly`` and ``field.flags.disabled`` on the stored
 field, as the default widgets do.
 
