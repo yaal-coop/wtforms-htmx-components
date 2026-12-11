@@ -19,6 +19,7 @@ from markupsafe import Markup
 from wtforms import ButtonField
 from wtforms import FormField
 from wtforms import HiddenField
+from wtforms import Label
 from wtforms import SelectChoice
 from wtforms import SelectField
 from wtforms import SelectMultipleField
@@ -498,6 +499,7 @@ class ComboboxField(FormField):
         # The storage widget reads the readonly and disabled flags, even when
         # they are set on this field after construction.
         getattr(self.form, self._storage_name).flags = self.flags
+        self.label = Label(self.form.query.id, self.label.text)
 
     def populate_obj(self, obj: Any, name: str) -> None:
         setattr(obj, name, self.data)

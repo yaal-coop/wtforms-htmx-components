@@ -593,6 +593,12 @@ def test_widget_marks_the_wrapper_with_data_combobox():
     assert str(F(obj=_State(country="FR")).country()).startswith("<div data-combobox>")
 
 
+def test_label_points_at_the_query_input():
+    """The field's label targets the query input."""
+    form = _MultiForm()
+    assert 'for="countries-query"' in str(form.countries.label())
+
+
 def test_aria_error_attributes_go_to_the_query_input():
     """aria-invalid and aria-describedby go to the query input, not the div."""
     form = _MultiForm()

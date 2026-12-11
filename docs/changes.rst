@@ -6,6 +6,8 @@ Version 0.4.0
 
 Unreleased
 
+- ``field.label()`` points at the query input. Before, it pointed at
+  nothing.
 - ``aria-invalid``, ``aria-describedby`` and ``aria-required`` given to
   the field go to the query input instead of the ``<div>``.
 - A form posted by another button, such as Save, renders the listbox
