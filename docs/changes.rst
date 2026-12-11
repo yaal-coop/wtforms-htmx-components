@@ -6,6 +6,9 @@ Version 0.4.0
 
 Unreleased
 
+- ``custom_value_case_sensitive=True`` offers the create option for a
+  query that matches a label in another case, for case-sensitive values
+  such as OAuth scopes.
 - ``field.label()`` points at the query input. Before, it pointed at
   nothing.
 - ``aria-invalid``, ``aria-describedby`` and ``aria-required`` given to

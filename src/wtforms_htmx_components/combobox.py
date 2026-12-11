@@ -340,6 +340,7 @@ def _make_single_choices(
     close_on_match: bool,
     allow_custom_value: bool,
     custom_value_label: Callable[[str], str] | None,
+    case_sensitive: bool,
 ) -> Callable[..., list[SelectChoice]]:
     """Build the choices callable of the single combobox suggestions.
 
@@ -361,7 +362,7 @@ def _make_single_choices(
         choices = list(itertools.islice(suggest(query, form._parent_form), max_n))
         if allow_custom_value:
             choices = _maybe_append_create(
-                choices, query, custom_value_label, extra_existing_labels=()
+                choices, query, custom_value_label, (), case_sensitive
             )
 
         return choices
@@ -377,6 +378,7 @@ def _make_multi_choices(
     cap: int | None,
     allow_custom_value: bool,
     custom_value_label: Callable[[str], str] | None,
+    case_sensitive: bool,
 ) -> Callable[..., list[SelectChoice]]:
     """Build the choices callable of the multi combobox suggestions.
 
@@ -399,9 +401,9 @@ def _make_multi_choices(
         gen = (c for c in suggest(query, form._parent_form) if c.value not in picked)
         choices = list(itertools.islice(gen, max_n))
         if allow_custom_value and query not in picked:
-            picked_labels = tuple(str(label_for(v)).lower() for v in picked)
+            picked_labels = tuple(str(label_for(v)) for v in picked)
             choices = _maybe_append_create(
-                choices, query, custom_value_label, picked_labels
+                choices, query, custom_value_label, picked_labels, case_sensitive
             )
 
         return choices
@@ -414,19 +416,24 @@ def _maybe_append_create(
     query: str,
     custom_value_label: Callable[[str], str] | None,
     extra_existing_labels: tuple[str, ...],
+    case_sensitive: bool,
 ) -> list[SelectChoice]:
     """Append a "create" choice for the query.
 
-    Skip it when the query matches the value or label of a choice, or one
-    of extra_existing_labels.
+    Skip it when the query is the value of a choice, or matches the label
+    of a choice or one of extra_existing_labels. Labels match regardless
+    of case unless case_sensitive.
     """
-    existing_values = {c.value for c in choices}
-    existing_labels = {str(c.label).lower() for c in choices}
-    if query in existing_values:
+    if query in {c.value for c in choices}:
         return choices
 
-    lower = query.lower()
-    if lower in existing_labels or lower in extra_existing_labels:
+    def fold(text: Any) -> str:
+        return str(text) if case_sensitive else str(text).lower()
+
+    labels = {fold(c.label) for c in choices} | {
+        fold(text) for text in extra_existing_labels
+    }
+    if fold(query) in labels:
         return choices
 
     label = custom_value_label(query) if custom_value_label else query
@@ -707,6 +714,7 @@ class ComboboxSingleField(ComboboxField):
         close_listbox_on_match: bool = True,
         allow_custom_value: bool = False,
         custom_value_label: Callable[[str], str] | None = None,
+        custom_value_case_sensitive: bool = False,
         remove_label: Callable[[Any], str] | None = None,
         query_widget: Any = None,
         listbox_widget: Any = None,
@@ -726,6 +734,7 @@ class ComboboxSingleField(ComboboxField):
                 close_listbox_on_match,
                 allow_custom_value,
                 custom_value_label,
+                custom_value_case_sensitive,
             ),
             pick_label=_make_pick_label(label_for),
             label_for=label_for,
@@ -851,6 +860,7 @@ class ComboboxMultiField(ComboboxField):
         min_query_length: int = 1,
         allow_custom_value: bool = False,
         custom_value_label: Callable[[str], str] | None = None,
+        custom_value_case_sensitive: bool = False,
         remove_label: Callable[[Any], str] | None = None,
         query_widget: Any = None,
         listbox_widget: Any = None,
@@ -870,6 +880,7 @@ class ComboboxMultiField(ComboboxField):
                 MaxItems.tightest_cap(validators),
                 allow_custom_value,
                 custom_value_label,
+                custom_value_case_sensitive,
             ),
             value_choices_cb=_make_value_choices(label_for),
             query_event=_query_event(min_query_length),

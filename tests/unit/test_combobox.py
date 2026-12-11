@@ -228,6 +228,30 @@ def test_single_allow_custom_value_skips_synthetic_when_label_matches():
     assert values == ["FR"]
 
 
+@pytest.mark.parametrize(
+    ("case_sensitive", "values"), [(False, ["FR"]), (True, ["FR", "FRANCE"])]
+)
+def test_single_custom_value_case_sensitive(case_sensitive, values):
+    """With custom_value_case_sensitive, a label in another case gets a create option."""
+    Form = _single_form_class(
+        allow_custom_value=True, custom_value_case_sensitive=case_sensitive
+    )
+    form = Form(_formdata({"country-query": "FRANCE", "country-value": ""}))
+    assert [c.value for c in form.country.suggestions.choices] == values
+
+
+@pytest.mark.parametrize(
+    ("case_sensitive", "values"), [(False, []), (True, ["france"])]
+)
+def test_multi_custom_value_case_sensitive_with_picked_labels(case_sensitive, values):
+    """custom_value_case_sensitive also applies to the labels already picked."""
+    Form = _multi_form_class(
+        allow_custom_value=True, custom_value_case_sensitive=case_sensitive
+    )
+    form = Form(_formdata({"countries-query": "france", "countries-value": ["FR"]}))
+    assert [c.value for c in form.countries.suggestions.choices] == values
+
+
 def test_single_allow_custom_value_pick_synthetic_commits_query():
     """Picking the synthetic option fires the standard pick triggers."""
     Form = _single_form_class(allow_custom_value=True)

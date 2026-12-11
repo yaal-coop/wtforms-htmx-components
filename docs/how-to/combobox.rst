@@ -420,6 +420,11 @@ which is for the single field only.
      - Optional ``(query) -> str`` for the label of the create option,
        for example ``lambda q: f'Add "{q}"'``. Default ``None``: the label
        is the query.
+   * - ``custom_value_case_sensitive``
+     - With ``allow_custom_value``, a query that matches a label in another
+       case still gets the create option. Use it for case-sensitive values,
+       such as OAuth scopes. Default ``False``: ``Read`` gets no create
+       option when ``read`` is suggested or picked.
    * - ``remove_label``
      - Optional ``(label) -> str`` for the accessible name of a chip's
        remove button, for example ``lambda label: f"Retirer {label}"``.
