@@ -23,8 +23,10 @@ def _wait_for_settle(page):
 
 def _clear_country_chip(page):
     """Remove the initial FR chip so the search input shows."""
-    page.locator('#country-value .chip[data-value="FR"] .chip-remove').click()
-    expect(page.locator("#country-value .chip")).to_have_count(0)
+    page.locator(
+        '#country-value [data-combobox-chip][data-value="FR"] [data-combobox-remove]'
+    ).click()
+    expect(page.locator("#country-value [data-combobox-chip]")).to_have_count(0)
     _wait_for_settle(page)
 
 
@@ -46,17 +48,17 @@ def test_combobox_single_click_renders_chip(page, nav):
     page.locator("input#country-query").fill("ger")
     expect(page.locator("#country-suggestions [role='option']").first).to_be_visible()
     page.locator("#country-suggestions button", has_text="Germany").click()
-    chip = page.locator('#country-value .chip[data-value="DE"]')
+    chip = page.locator('#country-value [data-combobox-chip][data-value="DE"]')
     expect(chip).to_have_count(1)
 
 
 def test_combobox_single_remove_chip_clears_value(page, nav):
     """Clicking the chip's × clears the value and restores the search input."""
     _goto(page, nav)
-    chip = page.locator('#country-value .chip[data-value="FR"]')
+    chip = page.locator('#country-value [data-combobox-chip][data-value="FR"]')
     expect(chip).to_be_visible()
-    chip.locator(".chip-remove").click()
-    expect(page.locator("#country-value .chip")).to_have_count(0)
+    chip.locator("[data-combobox-remove]").click()
+    expect(page.locator("#country-value [data-combobox-chip]")).to_have_count(0)
     expect(page.locator("input#country-query")).to_be_visible()
     expect(page.locator("input#country-query")).to_be_focused()
 
@@ -67,7 +69,7 @@ def test_combobox_multi_add_chip(page, nav):
     page.locator("input#countries-query").fill("ger")
     expect(page.locator("#countries-suggestions [role='option']").first).to_be_visible()
     page.locator("#countries-suggestions button", has_text="Germany").click()
-    chip = page.locator("#countries-value .chip", has_text="Germany")
+    chip = page.locator("#countries-value [data-combobox-chip]", has_text="Germany")
     expect(chip).to_have_count(1)
 
 
@@ -77,7 +79,9 @@ def test_combobox_multi_listbox_reopens_after_pick(page, nav):
     page.locator("input#countries-query").fill("ger")
     expect(page.locator("#countries-suggestions [role='option']").first).to_be_visible()
     page.locator("#countries-suggestions button", has_text="Germany").click()
-    expect(page.locator("#countries-value .chip", has_text="Germany")).to_be_visible()
+    expect(
+        page.locator("#countries-value [data-combobox-chip]", has_text="Germany")
+    ).to_be_visible()
     expect(page.locator("input#countries-query")).to_have_value("")
     _wait_for_settle(page)
 
@@ -95,11 +99,13 @@ def test_combobox_multi_remove_chip(page, nav):
     page.locator("input#countries-query").fill("ger")
     expect(page.locator("#countries-suggestions [role='option']").first).to_be_visible()
     page.locator("#countries-suggestions button", has_text="Germany").click()
-    chip = page.locator("#countries-value .chip", has_text="Germany")
+    chip = page.locator("#countries-value [data-combobox-chip]", has_text="Germany")
     expect(chip).to_be_visible()
 
-    chip.locator(".chip-remove").click()
-    expect(page.locator('#countries-value .chip[data-value="DE"]')).to_have_count(0)
+    chip.locator("[data-combobox-remove]").click()
+    expect(
+        page.locator('#countries-value [data-combobox-chip][data-value="DE"]')
+    ).to_have_count(0)
     expect(page.locator("input#countries-query")).to_be_focused()
 
 
@@ -124,13 +130,17 @@ def test_combobox_pressing_an_option_keeps_the_focus_in_the_query(page, nav):
     page.mouse.down()
     expect(query).to_be_focused()
     page.mouse.up()
-    expect(page.locator('#countries-value .chip[data-value="DE"]')).to_have_count(1)
+    expect(
+        page.locator('#countries-value [data-combobox-chip][data-value="DE"]')
+    ).to_have_count(1)
 
 
 def test_combobox_click_on_a_chip_focuses_the_query(page, nav):
     """A click on a chip's label, in data-combobox-field, focuses the query."""
     _goto(page, nav)
-    page.locator('#countries-value .chip[data-value="FR"] .chip-label').click()
+    page.locator(
+        '#countries-value [data-combobox-chip][data-value="FR"] [data-combobox-chip-label]'
+    ).click()
     expect(page.locator("input#countries-query")).to_be_focused()
 
 
@@ -144,7 +154,9 @@ def test_combobox_click_on_a_chip_reopens_after_escape(page, nav):
     query.press("Escape")
     expect(listbox).not_to_be_visible()
 
-    page.locator('#countries-value .chip[data-value="FR"] .chip-label').click()
+    page.locator(
+        '#countries-value [data-combobox-chip][data-value="FR"] [data-combobox-chip-label]'
+    ).click()
     expect(query).to_be_focused()
     expect(listbox).to_be_visible()
 
@@ -156,9 +168,13 @@ def test_combobox_backspace_removes_last_chip(page, nav):
     query.fill("ger")
     expect(page.locator("#countries-suggestions [role='option']").first).to_be_visible()
     page.locator("#countries-suggestions button", has_text="Germany").click()
-    expect(page.locator("#countries-value .chip", has_text="Germany")).to_be_visible()
+    expect(
+        page.locator("#countries-value [data-combobox-chip]", has_text="Germany")
+    ).to_be_visible()
     query.press("Backspace")
-    expect(page.locator('#countries-value .chip[data-value="DE"]')).to_have_count(0)
+    expect(
+        page.locator('#countries-value [data-combobox-chip][data-value="DE"]')
+    ).to_have_count(0)
     expect(query).to_be_focused()
 
 
@@ -179,7 +195,9 @@ def test_combobox_single_free_pick_synthetic_renders_chip(page, nav):
         page.locator("#country_free-suggestions [role='option']").first
     ).to_be_visible()
     page.locator("#country_free-suggestions button", has_text="Atlantis").click()
-    chip = page.locator('#country_free-value .chip[data-value="Atlantis"]')
+    chip = page.locator(
+        '#country_free-value [data-combobox-chip][data-value="Atlantis"]'
+    )
     expect(chip).to_have_count(1)
 
 
@@ -200,7 +218,9 @@ def test_combobox_multi_free_synthetic_pick_adds_chip(page, nav):
         page.locator("#countries_free-suggestions [role='option']").first
     ).to_be_visible()
     page.locator("#countries_free-suggestions button", has_text="Atlantis").click()
-    chip = page.locator('#countries_free-value .chip[data-value="Atlantis"]')
+    chip = page.locator(
+        '#countries_free-value [data-combobox-chip][data-value="Atlantis"]'
+    )
     expect(chip).to_have_count(1)
 
 
@@ -493,7 +513,9 @@ def test_combobox_min_query_length_zero_suggests_the_rest_after_a_pick(page, nav
     page.locator("input#continents-query").focus()
     page.locator('#continents-suggestions button[value="Asia"]').click()
 
-    expect(page.locator('#continents-value .chip[data-value="Asia"]')).to_have_count(1)
+    expect(
+        page.locator('#continents-value [data-combobox-chip][data-value="Asia"]')
+    ).to_have_count(1)
     expect(page.locator("#continents-suggestions [role='option']")).to_have_count(6)
 
 
@@ -528,7 +550,9 @@ def test_combobox_change_event_on_pick_remove_and_backspace(page, nav):
     assert _changes(page, 1) == [["countries", ["FR", "JP", "DE"]]]
 
     _wait_for_settle(page)
-    page.locator('#countries-value .chip[data-value="FR"] .chip-remove').click()
+    page.locator(
+        '#countries-value [data-combobox-chip][data-value="FR"] [data-combobox-remove]'
+    ).click()
     assert _changes(page, 2)[1] == ["countries", ["JP", "DE"]]
 
     _wait_for_settle(page)

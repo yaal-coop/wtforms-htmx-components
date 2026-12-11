@@ -88,7 +88,7 @@
  * Multi chip: pill inside the chip strip
  * ------------------------------------------------------------------ */
 
-.multi-combobox .chip {
+.multi-combobox [data-combobox-chip] {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
@@ -100,7 +100,7 @@
   line-height: 1.2;
 }
 
-.multi-combobox .chip .chip-remove {
+.multi-combobox [data-combobox-chip] [data-combobox-remove] {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -118,7 +118,7 @@
   transition: background-color 100ms ease-out;
 }
 
-.multi-combobox .chip .chip-remove:hover {
+.multi-combobox [data-combobox-chip] [data-combobox-remove]:hover {
   background: rgba(255, 255, 255, 0.25);
 }
 
@@ -156,7 +156,7 @@
   border-color: var(--pico-form-element-focus-color);
 }
 
-.multi-combobox-inline .chips {
+.multi-combobox-inline [data-combobox-values] {
   display: contents;
 }
 
@@ -218,17 +218,17 @@
  * wrapper otherwise.
  * ------------------------------------------------------------------ */
 
-.single-value:not(:has(.chip)) {
+.single-value:not(:has([data-combobox-chip])) {
   display: none;
 }
 
-.combobox:has(> .single-value > .chip) > .combobox-search,
-.combobox:has(> .single-value > .chip) > [role="listbox"] {
+.combobox:has(> .single-value > [data-combobox-chip]) > .combobox-search,
+.combobox:has(> .single-value > [data-combobox-chip]) > [role="listbox"] {
   display: none;
 }
 
 /* Input-shaped value display with a grouped × clear button. */
-.single-value > .chip {
+.single-value > [data-combobox-chip] {
   display: flex;
   align-items: center;
   gap: 0.5rem;
@@ -243,7 +243,7 @@
   margin: 0;
 }
 
-.single-value > .chip > .chip-label {
+.single-value > [data-combobox-chip] > [data-combobox-chip-label] {
   flex: 1 1 auto;
   display: inline-flex;
   align-items: center;
@@ -251,7 +251,7 @@
   min-width: 0;
 }
 
-.single-value > .chip > .chip-remove {
+.single-value > [data-combobox-chip] > [data-combobox-remove] {
   flex: 0 0 auto;
   display: inline-flex;
   align-items: center;
@@ -270,7 +270,7 @@
   transition: background-color 100ms ease-out, color 100ms ease-out;
 }
 
-.single-value > .chip > .chip-remove:hover {
+.single-value > [data-combobox-chip] > [data-combobox-remove]:hover {
   background: var(--pico-secondary-background);
   color: var(--pico-color);
 }

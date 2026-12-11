@@ -620,6 +620,36 @@ The default widgets set no CSS classes, and the library ships no CSS. They
 set the ARIA attributes: ``role="combobox"``, ``role="listbox"``,
 ``role="option"``, ``aria-controls`` and ``aria-expanded``.
 
+.. _combobox-style:
+
+Style the combobox
+~~~~~~~~~~~~~~~~~~
+
+Style the combobox with these attributes, roles and ids. They stay the
+same from one version to the next:
+
+- ``data-combobox`` on the ``<div>`` that ``{{ form.country() }}``
+  renders. It has the ``id`` of the field;
+- ``role="combobox"`` on the query input, ``role="listbox"`` on the
+  suggestions, ``role="option"`` on each suggestion, and
+  ``aria-multiselectable="true"`` on the listbox of a multi field;
+- ``data-combobox-values`` on the element that holds the values;
+- ``data-combobox-chip`` on each chip, ``data-combobox-chip-label`` on its
+  label, and ``data-value`` with its value;
+- ``data-combobox-remove`` on each ``×``;
+- ``data-combobox-closed="true"`` on the ``data-combobox`` element when
+  ``combobox.js`` closes the listbox;
+- ``data-combobox-field``, which the application sets itself, as in
+  :ref:`pattern-combobox-keyboard`;
+- the ids of the parts: ``field.query.id``, ``field.value.id``,
+  ``field.suggestions.id`` and ``field.search.id``. By default, they are
+  the name of the field followed by ``-query``, ``-value``,
+  ``-suggestions`` and ``-search``. The search button exists only with a
+  ``search_label``.
+
+Any other detail of the markup, such as the nesting of the ``<span>``
+elements in a chip, can change.
+
 A CSS framework whose components need a strict nesting cannot be applied
 as is. The chips live in their own container, which htmx swaps alone, so
 they are never direct children of the query input's parent. Reproduce
@@ -786,13 +816,17 @@ library renders:
 - ``data-combobox`` on the element that holds the parts of the field;
 - ``role="combobox"`` on the query input;
 - ``role="option"`` on each suggestion button;
-- ``data-combobox-remove`` on each chip's ``×``.
+- ``data-combobox-remove`` on each chip's ``×``;
+- ``data-combobox-chip`` on each chip, and ``data-combobox-values`` on the
+  element that holds the values.
 
 ``{{ form.country() }}`` renders all of them. When the parts are
 rendered one by one, put ``data-combobox`` on the element that holds
 them, as in :ref:`combobox-render`. Custom chip widgets keep
 ``data-combobox-remove`` as long as they render the button with the
-``remove`` field.
+``remove`` field. A custom :meth:`~wtforms_htmx_components.ChipsWidget.render_chip`
+must keep ``data-combobox-chip`` on the chip: :kbd:`Backspace` only
+removes chips.
 
 ``data-combobox-field`` is optional, and ``{{ form.countries() }}``
 works without it. When the parts are rendered one by one and the chips

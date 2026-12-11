@@ -84,7 +84,9 @@
     ) {
       const root = target.closest(ROOT);
       if (!root) return;
-      const removes = root.querySelectorAll("[data-combobox-remove]");
+      const removes = root.querySelectorAll(
+        "[data-combobox-chip] [data-combobox-remove]",
+      );
       if (!removes.length) return;
       e.preventDefault();
       removes[removes.length - 1].click();

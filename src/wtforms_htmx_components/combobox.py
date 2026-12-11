@@ -131,8 +131,8 @@ def _render_chip(
     """Render one chip: a label, a remove button and a hidden input."""
     hidden = html_params(type="hidden", name=name, value=value, disabled=disabled)
     return (
-        f"<span {html_params(data_value=value)}>"
-        f"<span>{escape(label)}</span>"
+        f"<span {html_params(data_combobox_chip=True, data_value=value)}>"
+        f"<span data-combobox-chip-label>{escape(label)}</span>"
         f"{remove_button}"
         f"<input {hidden}>"
         f"</span>"
@@ -195,7 +195,7 @@ class ChipsWidget(_ChipRenderer):
         self._remove_label = remove_label
 
     def __call__(self, field: Any, **kwargs: Any) -> Markup:
-        attrs: dict[str, Any] = {"id": field.id}
+        attrs: dict[str, Any] = {"id": field.id, "data-combobox-values": True}
         attrs.update(kwargs)
         remove = None if _locked(field) else field._form.remove
         chips = [
@@ -223,7 +223,7 @@ class SingleChipWidget(_ChipRenderer):
         self._remove_label = remove_label
 
     def __call__(self, field: Any, **kwargs: Any) -> Markup:
-        attrs: dict[str, Any] = {"id": field.id}
+        attrs: dict[str, Any] = {"id": field.id, "data-combobox-values": True}
         attrs.update(kwargs)
         if not field.data:
             hidden = html_params(type="hidden", name=field.name, value="")

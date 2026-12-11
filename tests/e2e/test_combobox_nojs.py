@@ -28,7 +28,9 @@ def test_single_search_then_select_nojs(page_nojs, nav_nojs):
     _submit(page_nojs, "button[name='country-search']")
 
     _submit(page_nojs, '#country-suggestions button[value="DE"]')
-    expect(page_nojs.locator('#country-value .chip[data-value="DE"]')).to_have_count(1)
+    expect(
+        page_nojs.locator('#country-value [data-combobox-chip][data-value="DE"]')
+    ).to_have_count(1)
 
 
 def test_multi_search_then_add_nojs(page_nojs, nav_nojs):
@@ -39,7 +41,9 @@ def test_multi_search_then_add_nojs(page_nojs, nav_nojs):
     _submit(page_nojs, "button[name='countries-search']")
 
     _submit(page_nojs, '#countries-suggestions button[value="PS"]')
-    chip = page_nojs.locator("#countries-value .chip", has_text="Palestine")
+    chip = page_nojs.locator(
+        "#countries-value [data-combobox-chip]", has_text="Palestine"
+    )
     expect(chip).to_have_count(1)
 
 
@@ -48,7 +52,7 @@ def test_multi_chip_remove_nojs(page_nojs, nav_nojs):
     _goto(page_nojs, nav_nojs)
 
     _submit(page_nojs, '#countries-value button[name="countries-remove"][value="FR"]')
-    chip = page_nojs.locator("#countries-value .chip", has_text="France")
+    chip = page_nojs.locator("#countries-value [data-combobox-chip]", has_text="France")
     expect(chip).to_have_count(0)
     expect(page_nojs.locator("#countries-query")).to_have_attribute("autofocus", "")
 
@@ -74,7 +78,9 @@ def test_single_free_synthetic_pick_nojs(page_nojs, nav_nojs):
 
     _submit(page_nojs, '#country_free-suggestions button[value="Atlantis"]')
     expect(
-        page_nojs.locator('#country_free-value .chip[data-value="Atlantis"]')
+        page_nojs.locator(
+            '#country_free-value [data-combobox-chip][data-value="Atlantis"]'
+        )
     ).to_have_count(1)
 
 
@@ -87,7 +93,9 @@ def test_multi_free_synthetic_pick_nojs(page_nojs, nav_nojs):
 
     _submit(page_nojs, '#countries_free-suggestions button[value="Atlantis"]')
     expect(
-        page_nojs.locator('#countries_free-value .chip[data-value="Atlantis"]')
+        page_nojs.locator(
+            '#countries_free-value [data-combobox-chip][data-value="Atlantis"]'
+        )
     ).to_have_count(1)
 
 
@@ -103,8 +111,12 @@ def test_enter_in_a_query_searches_without_javascript(browser, live_server):
         query.press("Enter")
 
     expect(page.locator('#countries-suggestions button[value="PS"]')).to_have_count(1)
-    expect(page.locator('#country-value .chip[data-value="FR"]')).to_have_count(1)
-    expect(page.locator('#countries-value .chip[data-value="FR"]')).to_have_count(1)
+    expect(
+        page.locator('#country-value [data-combobox-chip][data-value="FR"]')
+    ).to_have_count(1)
+    expect(
+        page.locator('#countries-value [data-combobox-chip][data-value="FR"]')
+    ).to_have_count(1)
     context.close()
 
 

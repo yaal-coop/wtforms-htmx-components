@@ -1466,3 +1466,11 @@ def test_locked_field_keeps_aria_error_attributes_on_the_div():
     root = html.split(">", 1)[0]
     assert 'aria-invalid="true"' in root
     assert 'aria-describedby="err"' in root
+
+
+def test_chips_have_stable_data_attributes():
+    """Chips, their labels and their container have data-combobox-* attributes."""
+    html = str(_MultiForm(obj=_MultiState(countries=["FR"])).countries.value())
+    assert html.startswith('<div data-combobox-values id="countries-value">')
+    assert '<span data-combobox-chip data-value="FR">' in html
+    assert "<span data-combobox-chip-label>France</span>" in html

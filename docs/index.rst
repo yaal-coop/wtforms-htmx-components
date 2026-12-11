@@ -44,7 +44,7 @@ built on :external+wtforms-htmx:doc:`wtforms-htmx <index>`.
      await wait(1200);
      // Remove the country just picked, so the video ends as it started.
      document.querySelector(
-       '#countries-value .chip[data-value="UA"] .chip-remove').click();
+       '#countries-value [data-combobox-chip][data-value="UA"] [data-combobox-remove]').click();
      await wait(1500);
      document.activeElement.blur();
      await wait(500);

@@ -6,6 +6,11 @@ Version 0.4.0
 
 Unreleased
 
+- Chips have ``data-combobox-chip`` and their label
+  ``data-combobox-chip-label``. The element that holds the values has
+  ``data-combobox-values``. The documentation lists the attributes,
+  roles and ids that stay stable, for CSS.- ``combobox.js``: :kbd:`Backspace` in an empty query input only removes
+  chips.
 - A combobox can be the source of a wtforms-htmx trigger, with
   ``on="combobox:change"``. ``combobox.js`` dispatches this event on the
   ``<div data-combobox>`` when a value is added or removed. The

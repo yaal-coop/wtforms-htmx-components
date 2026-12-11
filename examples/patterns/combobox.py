@@ -16,8 +16,11 @@ The example subclasses the widgets:
 
 - ``FlaggedListboxWidget`` shows a country flag before each catalog
   option.
-- ``StyledSingleChipWidget`` and ``StyledChipsWidget`` add the CSS
-  classes of the example app, and a flag on catalog values.
+- ``StyledSingleChipWidget`` and ``StyledChipsWidget`` add a flag on
+  catalog values.
+
+The example CSS styles the combobox with its ``data-combobox-*``
+attributes and ARIA roles.
 """
 
 from __future__ import annotations
@@ -91,7 +94,7 @@ class FlaggedListboxWidget(ListboxWidget):
 
 
 class StyledChipMixin:
-    """Chips with the example CSS classes and a flag on catalog values."""
+    """Chips with a flag on catalog values."""
 
     def render_chip(self, field, value, label, remove):
         flag = _flag_img(value) if value in NAME_BY_CODE else ""
@@ -102,14 +105,13 @@ class StyledChipMixin:
                 value=value,
                 label="×",
                 id=False,
-                class_="chip-remove",
                 aria_label=f"Remove {label}",
             )
         )
         hidden = html_params(type="hidden", name=field.name, value=value)
         return (
-            f"<span {html_params(class_='chip', data_value=value)}>"
-            f'<span class="chip-label">{flag}{escape(label)}</span>'
+            f"<span {html_params(data_combobox_chip=True, data_value=value)}>"
+            f"<span data-combobox-chip-label>{flag}{escape(label)}</span>"
             f"{button}"
             f"<input {hidden}>"
             "</span>"
@@ -117,11 +119,11 @@ class StyledChipMixin:
 
 
 class StyledSingleChipWidget(StyledChipMixin, SingleChipWidget):
-    """Single chip with the example CSS classes."""
+    """Single chip with a flag on catalog values."""
 
 
 class StyledChipsWidget(StyledChipMixin, ChipsWidget):
-    """Chips with the example CSS classes."""
+    """Chips with a flag on catalog values."""
 
 
 def suggest_countries(query, _form):
@@ -186,7 +188,6 @@ class ComboboxForm(ExampleForm):
         placeholder="Type a country…",
         listbox_widget=FlaggedListboxWidget(multi=True),
         chips_widget=StyledChipsWidget(),
-        chips_render_kw={"class": "chips"},
     )
     countries_free = ComboboxMultiField(
         "Countries (allow custom)",
@@ -197,7 +198,6 @@ class ComboboxForm(ExampleForm):
         custom_value_label=_add_label,
         listbox_widget=FlaggedListboxWidget(multi=True),
         chips_widget=StyledChipsWidget(),
-        chips_render_kw={"class": "chips"},
     )
     continents = ComboboxMultiField(
         "Continents",
@@ -205,7 +205,6 @@ class ComboboxForm(ExampleForm):
         placeholder="Pick continents…",
         min_query_length=0,
         chips_widget=StyledChipsWidget(),
-        chips_render_kw={"class": "chips"},
     )
     save = SubmitField("Save")
 
