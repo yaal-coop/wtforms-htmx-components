@@ -495,3 +495,56 @@ def test_combobox_min_query_length_zero_suggests_the_rest_after_a_pick(page, nav
 
     expect(page.locator('#continents-value .chip[data-value="Asia"]')).to_have_count(1)
     expect(page.locator("#continents-suggestions [role='option']")).to_have_count(6)
+
+
+_RECORD_CHANGES = """() => {
+  window.comboboxChanges = [];
+  document.addEventListener("combobox:change", (e) => {
+    // The example renders the parts one by one, in a root without id.
+    const name = e.target.querySelector('[role="combobox"]').name.replace(/-query$/, "");
+    const data = new FormData(e.target.closest("form"));
+    window.comboboxChanges.push([name, data.getAll(name + "-value")]);
+  });
+}"""
+
+
+def _changes(page, count):
+    page.wait_for_function(f"window.comboboxChanges.length >= {count}")
+    return page.evaluate("window.comboboxChanges")
+
+
+def test_combobox_change_event_on_pick_remove_and_backspace(page, nav):
+    """Each added or removed value dispatches one combobox:change on the root.
+
+    The form already holds the new values when the event fires. Typing
+    dispatches nothing.
+    """
+    _goto(page, nav)
+    page.evaluate(_RECORD_CHANGES)
+    query = page.locator("input#countries-query")
+    query.fill("ger")
+    expect(page.locator("#countries-suggestions [role='option']").first).to_be_visible()
+    page.locator("#countries-suggestions button", has_text="Germany").click()
+    assert _changes(page, 1) == [["countries", ["FR", "JP", "DE"]]]
+
+    _wait_for_settle(page)
+    page.locator('#countries-value .chip[data-value="FR"] .chip-remove').click()
+    assert _changes(page, 2)[1] == ["countries", ["JP", "DE"]]
+
+    _wait_for_settle(page)
+    query.press("Backspace")
+    assert _changes(page, 3)[2] == ["countries", ["JP"]]
+
+    _wait_for_settle(page)
+    assert len(page.evaluate("window.comboboxChanges")) == 3
+
+
+def test_combobox_change_event_on_single_pick(page, nav):
+    """Picking a value in a single combobox dispatches combobox:change."""
+    _goto(page, nav)
+    _clear_country_chip(page)
+    page.evaluate(_RECORD_CHANGES)
+    page.locator("input#country-query").fill("ger")
+    expect(page.locator("#country-suggestions [role='option']").first).to_be_visible()
+    page.locator("#country-suggestions button", has_text="Germany").click()
+    assert _changes(page, 1) == [["country", ["DE"]]]

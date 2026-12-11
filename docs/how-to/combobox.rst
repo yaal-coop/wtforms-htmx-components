@@ -519,6 +519,36 @@ a value, a suggestion click or a remove click for it. A custom chips widget read
 ``field.flags.readonly`` and ``field.flags.disabled`` on the stored
 field, as the default widgets do.
 
+.. _pattern-combobox-trigger-source:
+
+Update other fields when the values change
+------------------------------------------
+
+A combobox can be the source of a wtforms-htmx trigger. Declare it with
+``on="combobox:change"``:
+
+.. code-block:: python
+
+    scopes = ComboboxMultiField("Scopes", suggest=scope_search).triggers(
+        "#oidc-section", render_oidc_section, on="combobox:change"
+    )
+    claims = StringField("Claims").triggered_by("scopes", on="combobox:change")
+
+``combobox.js`` dispatches ``combobox:change`` on the ``<div
+data-combobox>`` each time a value is added or removed: a picked
+suggestion, a created value, a chip's ``×`` or :kbd:`Backspace`. The
+request carries the new values. Typing in the query input does not
+dispatch it.
+
+``on=`` is required. The default event is ``input``, which the query
+input sends on each keystroke. ``change`` does not work either: the
+query input sends it when it loses the focus. The ``<div>`` must keep
+the ``id`` of the field: the server finds the source field by this
+``id``. Render the field with ``{{ form.scopes() }}``: a template that
+renders the parts one by one gets neither this ``id`` nor the htmx
+attributes. Without JavaScript, each pick reloads the page, and the
+whole form renders with the new values.
+
 .. _pattern-combobox-custom-value:
 
 Accept free-form values

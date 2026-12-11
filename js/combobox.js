@@ -177,8 +177,44 @@
     btn.focus({ preventScroll: true });
   });
 
-  // Browsers ignore autofocus on swapped content: apply it after a pick.
   if (!window.htmx) return;
+
+  // A value added or removed dispatches combobox:change on the root, so
+  // other fields can listen to the combobox. The first pass on a root only
+  // records its values: a page load or a history restore is no change.
+  const knownValues = new WeakMap();
+
+  function valuesOf(root) {
+    return Array.from(root.querySelectorAll('input[type="hidden"]'), (input) =>
+      input.disabled ? null : [input.name, input.value],
+    ).filter(Boolean);
+  }
+
+  function checkValues(root) {
+    const values = valuesOf(root);
+    const signature = JSON.stringify(values);
+    const known = knownValues.get(root);
+    knownValues.set(root, signature);
+    if (known === undefined || known === signature) return;
+    // Let htmx finish the swap before the listeners send their request.
+    setTimeout(function () {
+      root.dispatchEvent(
+        new CustomEvent("combobox:change", { bubbles: true, detail: { values } }),
+      );
+    });
+  }
+
+  // Record the roots already there, in case htmx loaded the page before
+  // this script ran.
+  document.querySelectorAll(ROOT).forEach(checkValues);
+  htmx.onLoad(function (elt) {
+    const roots = new Set(elt.querySelectorAll?.(ROOT) || []);
+    const closest = elt.closest?.(ROOT);
+    if (closest) roots.add(closest);
+    roots.forEach(checkValues);
+  });
+
+  // Browsers ignore autofocus on swapped content: apply it after a pick.
   htmx.onLoad(function (elt) {
     const inputs = elt.matches?.('[role="combobox"][autofocus]')
       ? [elt]

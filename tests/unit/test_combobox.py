@@ -10,6 +10,7 @@ from types import SimpleNamespace
 import pytest
 from werkzeug.datastructures import MultiDict
 from wtforms import SelectChoice
+from wtforms import StringField
 from wtforms import SubmitField
 from wtforms.validators import DataRequired
 from wtforms.validators import Disabled
@@ -602,7 +603,7 @@ def test_multi_remove_via_value_remove():
 
 
 def test_widget_marks_the_wrapper_with_data_combobox():
-    """The wrapper div has data-combobox, in edit and read-only modes."""
+    """The wrapper div has data-combobox and the field id, in edit and read-only modes."""
 
     class F(HtmxForm):
         class Meta:
@@ -612,10 +613,9 @@ def test_widget_marks_the_wrapper_with_data_combobox():
             "Country", suggest=_suggest, label_for=_label, validators=[ReadOnly()]
         )
 
-    assert str(_SingleForm(obj=_State(country="FR")).country()).startswith(
-        "<div data-combobox>"
-    )
-    assert str(F(obj=_State(country="FR")).country()).startswith("<div data-combobox>")
+    root = '<div data-combobox id="country">'
+    assert str(_SingleForm(obj=_State(country="FR")).country()).startswith(root)
+    assert str(F(obj=_State(country="FR")).country()).startswith(root)
 
 
 def test_label_points_at_the_query_input():
@@ -628,7 +628,7 @@ def test_aria_error_attributes_go_to_the_query_input():
     """aria-invalid and aria-describedby go to the query input, not the div."""
     form = _MultiForm()
     html = str(form.countries(aria_invalid="true", aria_describedby="err", class_="x"))
-    assert html.startswith('<div class="x" data-combobox>')
+    assert html.startswith('<div class="x" data-combobox id="countries">')
     query = re.search(r'<input [^>]*name="countries-query"[^>]*>', html).group()
     assert 'aria-invalid="true"' in query
     assert 'aria-describedby="err"' in query
@@ -1422,6 +1422,41 @@ def test_no_pending_query_custom_message():
     )
     form.validate()
     assert form.countries.errors == ["« ger » ?"]
+
+
+@pytest.mark.parametrize(
+    "headers",
+    [
+        {"HX-Request": "true", "HX-Source": "div#countries"},
+        {"HX-Request": "true", "HX-Trigger": "countries"},
+    ],
+)
+def test_combobox_is_a_trigger_source(headers):
+    """A request sent by the combobox root runs its triggers with the new values."""
+
+    def summarize(_form, source, target):
+        target.data = ",".join(source.data)
+
+    class F(HtmxForm):
+        class Meta:
+            csrf = False
+
+        countries = ComboboxMultiField(
+            "Countries", suggest=_suggest, label_for=_label
+        ).triggers("summary", summarize, on="combobox:change")
+        summary = StringField()
+
+    html = str(F().countries())
+    assert 'hx-trigger="combobox:change"' in html
+    assert 'id="countries"' in html.split(">", 1)[0]
+
+    form = F(
+        _formdata({"countries-value": ["FR", "DE"], "countries-query": ""}),
+        headers=headers,
+    )
+    response = form.partial()
+    assert form.summary.data == "FR,DE"
+    assert 'value="FR,DE"' in response.body
 
 
 def test_locked_field_keeps_aria_error_attributes_on_the_div():

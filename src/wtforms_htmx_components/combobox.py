@@ -245,13 +245,14 @@ class ComboboxWidget:
     input. Without ``search_label``, the search button is left out. A
     read-only or disabled field renders its stored values only.
 
-    ``aria-invalid``, ``aria-describedby`` and ``aria-required`` go to the
-    query input, the element that has the focus. A read-only or disabled
-    field keeps them on the ``<div>``.
+    The ``<div>`` gets the field's ``id``, so htmx requests sent by the
+    combobox name the field. ``aria-invalid``, ``aria-describedby`` and
+    ``aria-required`` go to the query input, the element that has the
+    focus. A read-only or disabled field keeps them on the ``<div>``.
     """
 
     def __call__(self, field: Any, **kwargs: Any) -> Markup:
-        attrs: dict[str, Any] = {"data-combobox": True}
+        attrs: dict[str, Any] = {"id": field.id, "data-combobox": True}
         query_attrs: dict[str, Any] = {}
         for key, value in kwargs.items():
             if key.replace("_", "-") in _QUERY_ATTRS:

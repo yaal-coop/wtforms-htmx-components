@@ -6,6 +6,10 @@ Version 0.4.0
 
 Unreleased
 
+- A combobox can be the source of a wtforms-htmx trigger, with
+  ``on="combobox:change"``. ``combobox.js`` dispatches this event on the
+  ``<div data-combobox>`` when a value is added or removed. The
+  ``<div>`` now has the ``id`` of the field.
 - The ``NoPendingQuery`` validator rejects text typed in the query input
   but not picked. ``field.pending_query`` gives this text.
 - ``custom_value_case_sensitive=True`` offers the create option for a
