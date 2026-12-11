@@ -356,6 +356,8 @@ that holds the parts: the CSS rules and the script below use it.
 Without JavaScript, Enter in the query input clicks the first button of
 the form. Keep the search button before any ``×`` button in the HTML,
 and move the ``×`` with CSS if needed. Otherwise Enter clears a value.
+If the form puts a default button such as Save first, Enter clicks it:
+without JavaScript, a search then needs a click on the search button.
 
 .. code-block:: jinja
 
@@ -570,6 +572,12 @@ data-combobox>`` each time a value is added or removed: a picked
 suggestion, a created value, a chip's ``×`` or :kbd:`Backspace`. The
 request carries the new values. Typing in the query input does not
 dispatch it.
+
+The event reports what the user changes in the combobox. A response
+that replaces the ``<div data-combobox>``, for example a swap of a
+section around it, dispatches no event, even when the values differ.
+The server renders these values: update the fields that depend on them
+in the same response, out of band.
 
 ``on=`` is required. The default event is ``input``, which the query
 input sends on each keystroke. ``change`` does not work either: the
