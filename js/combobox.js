@@ -93,10 +93,12 @@
 
     // Enter in the input picks the first option. Otherwise the browser
     // would click the first button of the form, which can be a chip's ×.
+    // A closed listbox has no option to pick.
     if (e.key === "Enter" && target.matches?.('[role="combobox"]')) {
       const root = target.closest(ROOT);
       if (!root) return;
       e.preventDefault();
+      if (root.dataset.comboboxClosed) return;
       const buttons = optionButtons(root);
       if (buttons.length) {
         buttons[0].click();

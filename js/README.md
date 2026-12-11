@@ -9,7 +9,8 @@ The combobox works without JavaScript. This package adds:
 - arrow keys, <kbd>Home</kbd> and <kbd>End</kbd> to move through the
   suggestions;
 - <kbd>Esc</kbd> to close the listbox;
-- <kbd>Enter</kbd> in the input to pick the first suggestion;
+- <kbd>Enter</kbd> in the input to pick the first suggestion of an open
+  listbox;
 - <kbd>Backspace</kbd> in an empty input to remove the last chip;
 - the focus back on the input after an htmx swap.
 

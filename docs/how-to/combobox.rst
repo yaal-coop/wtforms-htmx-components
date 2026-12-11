@@ -777,9 +777,10 @@ Key                              Action
 :kbd:`Esc` in the combobox       Close the listbox and focus the input.
                                  Typing or a click on the input opens it
                                  again.
-:kbd:`Enter` in search input     Pick the first suggestion, if any. Otherwise,
-                                 do nothing, so the form's first button (for
-                                 example a chip's ``×``) is not clicked.
+:kbd:`Enter` in search input     Pick the first suggestion of an open listbox,
+                                 if any. Otherwise, do nothing, so the form's
+                                 first button (for example a chip's ``×``) is
+                                 not clicked.
 :kbd:`Enter` on a suggestion     Activate the submit button (native)
 :kbd:`Backspace` in empty input  Remove the last chip (multi field)
 ================================ =============================================

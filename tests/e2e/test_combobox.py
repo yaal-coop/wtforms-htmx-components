@@ -6,7 +6,9 @@ The page has five comboboxes: ``country`` (single, strict),
 on focus).
 """
 
+import pytest
 from playwright.sync_api import expect
+from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
 
 
 def _goto(page, nav):
@@ -261,6 +263,26 @@ def test_combobox_escape_closes_listbox(page, nav):
     query.press("Escape")
     expect(query).to_be_focused()
     expect(listbox).not_to_be_visible()
+
+
+def test_combobox_enter_after_escape_picks_nothing(page, nav):
+    """Enter does not pick a suggestion of a closed listbox."""
+    _goto(page, nav)
+    query = page.locator("input#countries-query")
+    query.fill("fr")
+    listbox = page.locator("#countries-suggestions")
+    expect(listbox.locator("[role='option']").first).to_be_visible()
+
+    query.press("Escape")
+    with (
+        pytest.raises(PlaywrightTimeoutError),
+        page.expect_request(
+            lambda r: r.resource_type in ("xhr", "fetch"), timeout=1_000
+        ),
+    ):
+        query.press("Enter")
+
+    expect(query).to_have_value("fr")
 
 
 def test_combobox_escape_from_option_closes_listbox(page, nav):

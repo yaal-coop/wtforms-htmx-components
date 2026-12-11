@@ -1,6 +1,14 @@
 Changes
 =======
 
+Version 0.3.1
+-------------
+
+Unreleased
+
+- ``combobox.js``: :kbd:`Enter` no longer picks a suggestion after
+  :kbd:`Esc` closed the listbox.
+
 Version 0.3.0
 -------------
 
