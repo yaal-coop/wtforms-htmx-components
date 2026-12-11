@@ -221,7 +221,8 @@ class SingleValueWidget(_RemoveLabel):
     read-only or disabled. It is out of the tab order: emptying the query
     input clears the value too. ``remove_label`` gives its accessible name
     from the label of the value. ``data-combobox-label`` holds the label:
-    ``combobox.js`` puts it back in the query input.
+    ``combobox.js`` puts it back in the query input. Override
+    :meth:`render_value` to add HTML next to the value, such as an icon.
     """
 
     def __init__(self, remove_label: Callable[[Any], str] | None = None) -> None:
@@ -231,24 +232,35 @@ class SingleValueWidget(_RemoveLabel):
         attrs: dict[str, Any] = {"id": field.id, "data-combobox-values": True}
         attrs.update(kwargs)
         value = field.data or ""
+        label = field._form._label_for(value) if value else ""
+        if value:
+            attrs.setdefault("data-combobox-label", label)
+        remove = None if _locked(field) else field._form.remove
+        content = self.render_value(field, value, label, remove)
+        return Markup(f"<div {html_params(**attrs)}>{content}</div>")
+
+    def render_value(self, field: Any, value: Any, label: Any, remove: Any) -> Markup:
+        """Render the hidden input and the ``×`` button.
+
+        ``value`` and ``label`` are empty strings without a value. ``remove``
+        is the button field that clears the value. It is ``None`` when the
+        field is read-only or disabled. Return :class:`~markupsafe.Markup`.
+        """
         disabled = bool(field.flags.disabled)
         hidden = html_params(
             type="hidden", name=field.name, value=value, disabled=disabled
         )
-        if value:
-            attrs.setdefault("data-combobox-label", field._form._label_for(value))
-        button = ""
-        if value and not _locked(field):
-            label = attrs["data-combobox-label"]
-            button = field._form.remove(
-                value=value,
-                label="×",
-                id=False,
-                tabindex="-1",
-                aria_label=self._resolve_remove_label(field)(label),
-            )
+        if not value or remove is None:
+            return Markup(f"<input {hidden}>")
 
-        return Markup(f"<div {html_params(**attrs)}><input {hidden}>{button}</div>")
+        button = remove(
+            value=value,
+            label="×",
+            id=False,
+            tabindex="-1",
+            aria_label=self._resolve_remove_label(field)(label),
+        )
+        return Markup(f"<input {hidden}>{button}")
 
 
 _QUERY_ATTRS = frozenset({"aria-invalid", "aria-describedby", "aria-required"})

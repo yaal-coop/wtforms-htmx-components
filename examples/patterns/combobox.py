@@ -17,6 +17,8 @@ The example subclasses the widgets:
 - ``FlaggedListboxWidget`` shows a country flag before each catalog
   option.
 - ``FlaggedChipsWidget`` shows a flag in the chips of catalog values.
+- ``FlaggedValueWidget`` shows the flag of a catalog value in the query
+  input of a single combobox.
 
 The example CSS styles the combobox with its ``data-combobox-*``
 attributes and ARIA roles.
@@ -42,6 +44,7 @@ from wtforms_htmx_components import ChipsWidget
 from wtforms_htmx_components import ComboboxMultiField
 from wtforms_htmx_components import ComboboxSingleField
 from wtforms_htmx_components import ListboxWidget
+from wtforms_htmx_components import SingleValueWidget
 
 from .. import bp
 from .._shared import _INITIAL_STATE
@@ -99,6 +102,17 @@ class FlaggedChipsWidget(ChipsWidget):
         return _flag_img(value) + label
 
 
+class FlaggedValueWidget(SingleValueWidget):
+    """Single value with the flag of catalog values, shown in the input by CSS."""
+
+    def render_value(self, field, value, label, remove):
+        html = super().render_value(field, value, label, remove)
+        if value not in NAME_BY_CODE:
+            return html
+
+        return _flag_img(value) + html
+
+
 def suggest_countries(query, _form):
     """Match ISO countries by name substring or alpha-2 code."""
     q = query.lower()
@@ -140,6 +154,7 @@ class ComboboxForm(ExampleForm):
         validators=[valid_country_code],
         placeholder="Type a country…",
         listbox_widget=FlaggedListboxWidget(),
+        value_widget=FlaggedValueWidget(),
     )
     country_free = ComboboxSingleField(
         "Country (allow custom)",
@@ -149,6 +164,7 @@ class ComboboxForm(ExampleForm):
         allow_custom_value=True,
         custom_value_label=_add_label,
         listbox_widget=FlaggedListboxWidget(),
+        value_widget=FlaggedValueWidget(),
     )
     countries = ComboboxMultiField(
         "Countries (strict)",

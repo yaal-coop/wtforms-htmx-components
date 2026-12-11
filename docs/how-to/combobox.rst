@@ -645,6 +645,27 @@ To change the whole markup of a chip, override
 argument is the button field that removes the value, or ``None`` when
 the field is read-only or disabled.
 
+A single combobox shows the label of its value in the query input, which
+holds text only. To show an icon for the value, override
+:meth:`~wtforms_htmx_components.SingleValueWidget.render_value` and
+place the icon with CSS. The value element is swapped with each pick, so
+the icon follows the value:
+
+.. code-block:: python
+
+    from wtforms_htmx_components import SingleValueWidget
+
+    class FlaggedValueWidget(SingleValueWidget):
+        def render_value(self, field, value, label, remove):
+            html = super().render_value(field, value, label, remove)
+            if value not in NAME_BY_CODE:
+                return html
+
+            return Markup(flag_img(value)) + html
+
+The example app places the flag over the start of the query input with
+``position: absolute``.
+
 Values and labels can come from the request: a custom value, or a forged
 request. Check a value against the catalog before you build HTML from
 it. Build attributes with

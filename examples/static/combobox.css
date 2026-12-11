@@ -219,7 +219,10 @@
  * between the input and Search.
  * ------------------------------------------------------------------ */
 
+/* Static, unlike Pico's group children: the flag below is placed
+   relative to the group. */
 .combobox-search > [data-combobox-values] {
+  position: static;
   order: 1;
   display: flex;
   flex: 0 0 auto;
@@ -266,6 +269,22 @@
 .combobox-search:has(> input:focus) > [data-combobox-values] > [data-combobox-remove] {
   border-color: var(--pico-form-element-active-border-color);
   background: var(--pico-form-element-active-background-color);
+}
+
+/* The flag of the value shows at the start of the input. Pico raises
+   the focused input: the flag goes above it. */
+.combobox-search > [data-combobox-values] > .flag {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: var(--pico-form-element-spacing-horizontal);
+  margin: 0;
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.combobox-search:has(> [data-combobox-values] > .flag) > input {
+  padding-left: calc(var(--pico-form-element-spacing-horizontal) + 24px + 0.5rem);
 }
 
 /* Pico sets --pico-color to the inverse color on a hovered button. */

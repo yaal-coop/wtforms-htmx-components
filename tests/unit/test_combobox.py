@@ -26,6 +26,7 @@ from wtforms_htmx_components import ComboboxMultiField
 from wtforms_htmx_components import ComboboxSingleField
 from wtforms_htmx_components import MaxItems
 from wtforms_htmx_components import NoPendingQuery
+from wtforms_htmx_components import SingleValueWidget
 
 NAME_BY_CODE = {"FR": "France", "DE": "Germany", "JP": "Japan"}
 CODES = list(NAME_BY_CODE)
@@ -1561,3 +1562,24 @@ def test_render_chip_label_adds_markup_inside_the_chip():
     html = str(form.countries.value())
     assert "<span data-combobox-chip-label>France <em>!</em></span>" in html
     assert "<span data-combobox-chip-label>&lt;b&gt;Germany&lt;/b&gt;</span>" in html
+
+
+class _MarkedValueWidget(SingleValueWidget):
+    def render_value(self, field, value, label, remove):
+        return Markup("<b>{}</b>").format(label) + super().render_value(
+            field, value, label, remove
+        )
+
+
+def test_render_value_adds_markup_inside_the_value_element():
+    """render_value adds HTML before the hidden input and the clear button."""
+    form = _single_form_class(value_widget=_MarkedValueWidget())(
+        obj=SimpleNamespace(country="FR")
+    )
+    html = str(form.country.value())
+    assert (
+        '<div data-combobox-label="France" data-combobox-values id="country-value">'
+        in html
+    )
+    assert '<b>France</b><input name="country-value" type="hidden" value="FR">' in html
+    assert 'name="country-remove"' in html

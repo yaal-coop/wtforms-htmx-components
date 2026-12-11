@@ -17,6 +17,8 @@ Unreleased
   disabled text input with the label of its value.
 - ``ChipsWidget.render_chip_label`` changes the label of a chip, for
   example to add an icon, without rewriting ``render_chip``.
+  ``SingleValueWidget.render_value`` adds HTML to the value of a single
+  combobox, such as an icon placed in the input with CSS.
 - Chips have ``data-combobox-chip`` and their label
   ``data-combobox-chip-label``. The element that holds the values has
   ``data-combobox-values``. The documentation lists the attributes,

@@ -6,6 +6,8 @@ The page has five comboboxes: ``country`` (single, strict),
 on focus).
 """
 
+import re
+
 import pytest
 from playwright.sync_api import expect
 from playwright.sync_api import TimeoutError as PlaywrightTimeoutError
@@ -53,6 +55,18 @@ def test_combobox_single_click_stores_the_value(page, nav):
     expect(_single_value(page, "country")).to_have_value("DE")
     expect(page.locator("input#country-query")).to_have_value("Germany")
     expect(page.locator("#country-value [data-combobox-remove]")).to_have_count(1)
+
+
+def test_combobox_single_flag_follows_the_value(page, nav):
+    """The example shows the flag of the value, and drops it with the value."""
+    _goto(page, nav)
+    flag = page.locator("#country-value img.flag")
+    expect(flag).to_have_attribute("src", re.compile(r"/FR\.svg$"))
+    page.locator("input#country-query").fill("ger")
+    page.locator("#country-suggestions button", has_text="Germany").click()
+    expect(flag).to_have_attribute("src", re.compile(r"/DE\.svg$"))
+    page.locator("#country-value [data-combobox-remove]").click()
+    expect(flag).to_have_count(0)
 
 
 def test_combobox_single_pick_puts_the_caret_at_the_end(page, nav):

@@ -29,6 +29,7 @@ field constructor with the ``query_widget=`` / ``listbox_widget=`` /
     :members: render_chip_label, render_chip
 
 .. autoclass:: SingleValueWidget
+    :members: render_value
 
 .. autoclass:: ComboboxWidget
 
