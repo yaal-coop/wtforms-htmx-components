@@ -6,7 +6,8 @@ Version 0.4.0
 
 Unreleased
 
-- Chips have ``data-combobox-chip`` and their label
+- ``ChipsWidget.render_chip_label`` changes the label of a chip, for
+  example to add an icon, without rewriting ``render_chip``.- Chips have ``data-combobox-chip`` and their label
   ``data-combobox-chip-label``. The element that holds the values has
   ``data-combobox-values``. The documentation lists the attributes,
   roles and ids that stay stable, for CSS.- ``combobox.js``: :kbd:`Backspace` in an empty query input only removes

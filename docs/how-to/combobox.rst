@@ -597,12 +597,31 @@ The example app's ``FlaggedListboxWidget`` adds a flag to each option:
 ``button`` renders the submit button that picks the suggestion. The
 button is the option itself: ``role="option"``, ``data-value`` and the
 htmx attributes are already set. It takes the label and extra HTML
-attributes. To change the markup of a chip, override
-:meth:`~wtforms_htmx_components.ChipsWidget.render_chip` in the same way.
-Its ``remove`` argument is the button field that removes the value, or
-``None`` when the field is read-only or disabled.
+attributes.
 
-Values and labels can come from the request. Build attributes with
+To add an icon or a mark in a chip, override
+:meth:`~wtforms_htmx_components.ChipsWidget.render_chip_label`. Return
+:class:`~markupsafe.Markup` for HTML: a plain string is escaped.
+
+.. code-block:: python
+
+    from wtforms_htmx_components import ChipsWidget
+
+    class FlaggedChipsWidget(ChipsWidget):
+        def render_chip_label(self, field, value, label):
+            if value not in NAME_BY_CODE:
+                return label
+
+            return Markup(flag_img(value)) + label
+
+To change the whole markup of a chip, override
+:meth:`~wtforms_htmx_components.ChipsWidget.render_chip`. Its ``remove``
+argument is the button field that removes the value, or ``None`` when
+the field is read-only or disabled.
+
+Values and labels can come from the request: a custom value, or a forged
+request. Check a value against the catalog before you build HTML from
+it. Build attributes with
 :func:`~wtforms.widgets.html_params` and pass text through
 :func:`markupsafe.escape`.
 

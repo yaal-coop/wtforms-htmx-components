@@ -8,6 +8,8 @@ from dataclasses import field as dc_field
 from types import SimpleNamespace
 
 import pytest
+from markupsafe import escape
+from markupsafe import Markup
 from werkzeug.datastructures import MultiDict
 from wtforms import SelectChoice
 from wtforms import StringField
@@ -1474,3 +1476,21 @@ def test_chips_have_stable_data_attributes():
     assert html.startswith('<div data-combobox-values id="countries-value">')
     assert '<span data-combobox-chip data-value="FR">' in html
     assert "<span data-combobox-chip-label>France</span>" in html
+
+
+class _MarkedChipsWidget(ChipsWidget):
+    def render_chip_label(self, field, value, label):
+        if value == "FR":
+            return Markup(f"{escape(label)} <em>!</em>")
+
+        return f"<b>{label}</b>"
+
+
+def test_render_chip_label_adds_markup_inside_the_chip():
+    """render_chip_label puts Markup inside the chip and escapes a plain string."""
+    form = _multi_form_class(chips_widget=_MarkedChipsWidget())(
+        obj=SimpleNamespace(countries=["FR", "DE"])
+    )
+    html = str(form.countries.value())
+    assert "<span data-combobox-chip-label>France <em>!</em></span>" in html
+    assert "<span data-combobox-chip-label>&lt;b&gt;Germany&lt;/b&gt;</span>" in html

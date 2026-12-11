@@ -124,7 +124,7 @@ def _render_chip(
     *,
     name: str,
     value: Any,
-    label: Any,
+    label: Markup,
     remove_button: Markup | str,
     disabled: bool = False,
 ) -> str:
@@ -132,7 +132,7 @@ def _render_chip(
     hidden = html_params(type="hidden", name=name, value=value, disabled=disabled)
     return (
         f"<span {html_params(data_combobox_chip=True, data_value=value)}>"
-        f"<span data-combobox-chip-label>{escape(label)}</span>"
+        f"<span data-combobox-chip-label>{label}</span>"
         f"{remove_button}"
         f"<input {hidden}>"
         f"</span>"
@@ -154,6 +154,14 @@ class _ChipRenderer:
             or _default_remove_label
         )
 
+    def render_chip_label(self, field: Any, value: Any, label: Any) -> Any:
+        """Render the label of one chip.
+
+        Return :class:`~markupsafe.Markup` to add HTML, such as an icon. A
+        plain string is escaped.
+        """
+        return label
+
     def render_chip(self, field: Any, value: Any, label: Any, remove: Any) -> str:
         """Render one chip.
 
@@ -174,7 +182,7 @@ class _ChipRenderer:
         return _render_chip(
             name=field.name,
             value=value,
-            label=label,
+            label=escape(self.render_chip_label(field, value, label)),
             remove_button=button,
             disabled=bool(field.flags.disabled),
         )
@@ -188,7 +196,8 @@ class ChipsWidget(_ChipRenderer):
     accessible name of the remove button from the chip's label. With the
     ``readonly`` or ``disabled`` flag, the chips have no remove button,
     and a disabled field does not send its values. Override
-    :meth:`render_chip` to change the markup of a chip.
+    :meth:`render_chip_label` to change the label of a chip, or
+    :meth:`render_chip` to change its whole markup.
     """
 
     def __init__(self, remove_label: Callable[[Any], str] | None = None) -> None:
@@ -211,7 +220,8 @@ class SingleChipWidget(_ChipRenderer):
     clears the value. ``remove_label`` gives the accessible name of the
     remove button from the chip's label. The library ships no CSS: hiding
     the query input while a chip is shown is up to the application.
-    Override :meth:`render_chip` to change the markup of the chip.
+    Override :meth:`render_chip_label` to change the label of the chip, or
+    :meth:`render_chip` to change its whole markup.
     """
 
     def __init__(

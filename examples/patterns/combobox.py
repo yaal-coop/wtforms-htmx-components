@@ -16,8 +16,8 @@ The example subclasses the widgets:
 
 - ``FlaggedListboxWidget`` shows a country flag before each catalog
   option.
-- ``StyledSingleChipWidget`` and ``StyledChipsWidget`` add a flag on
-  catalog values.
+- ``FlaggedSingleChipWidget`` and ``FlaggedChipsWidget`` show a flag in
+  the chips of catalog values.
 
 The example CSS styles the combobox with its ``data-combobox-*``
 attributes and ARIA roles.
@@ -35,11 +35,9 @@ from flask import render_template
 from flask import request
 from flask import Response
 from flask import url_for
-from markupsafe import escape
 from markupsafe import Markup
 from wtforms import SelectChoice
 from wtforms import SubmitField
-from wtforms.widgets import html_params
 
 from wtforms_htmx_components import ChipsWidget
 from wtforms_htmx_components import ComboboxMultiField
@@ -93,37 +91,22 @@ class FlaggedListboxWidget(ListboxWidget):
         return button(label=label)
 
 
-class StyledChipMixin:
-    """Chips with a flag on catalog values."""
+class FlaggedChipMixin:
+    """Chips with a flag before the label of catalog values."""
 
-    def render_chip(self, field, value, label, remove):
-        flag = _flag_img(value) if value in NAME_BY_CODE else ""
-        button = (
-            ""
-            if remove is None
-            else remove(
-                value=value,
-                label="×",
-                id=False,
-                aria_label=f"Remove {label}",
-            )
-        )
-        hidden = html_params(type="hidden", name=field.name, value=value)
-        return (
-            f"<span {html_params(data_combobox_chip=True, data_value=value)}>"
-            f"<span data-combobox-chip-label>{flag}{escape(label)}</span>"
-            f"{button}"
-            f"<input {hidden}>"
-            "</span>"
-        )
+    def render_chip_label(self, field, value, label):
+        if value not in NAME_BY_CODE:
+            return label
+
+        return _flag_img(value) + label
 
 
-class StyledSingleChipWidget(StyledChipMixin, SingleChipWidget):
-    """Single chip with a flag on catalog values."""
+class FlaggedSingleChipWidget(FlaggedChipMixin, SingleChipWidget):
+    """Single chip with a flag before the label of catalog values."""
 
 
-class StyledChipsWidget(StyledChipMixin, ChipsWidget):
-    """Chips with a flag on catalog values."""
+class FlaggedChipsWidget(FlaggedChipMixin, ChipsWidget):
+    """Chips with a flag before the label of catalog values."""
 
 
 def suggest_countries(query, _form):
@@ -167,7 +150,7 @@ class ComboboxForm(ExampleForm):
         validators=[valid_country_code],
         placeholder="Type a country…",
         listbox_widget=FlaggedListboxWidget(),
-        value_widget=StyledSingleChipWidget(label_for=_label_for_country),
+        value_widget=FlaggedSingleChipWidget(label_for=_label_for_country),
         value_render_kw={"class": "single-value"},
     )
     country_free = ComboboxSingleField(
@@ -178,7 +161,7 @@ class ComboboxForm(ExampleForm):
         allow_custom_value=True,
         custom_value_label=_add_label,
         listbox_widget=FlaggedListboxWidget(),
-        value_widget=StyledSingleChipWidget(label_for=_label_for_country),
+        value_widget=FlaggedSingleChipWidget(label_for=_label_for_country),
         value_render_kw={"class": "single-value"},
     )
     countries = ComboboxMultiField(
@@ -187,7 +170,7 @@ class ComboboxForm(ExampleForm):
         label_for=_label_for_country,
         placeholder="Type a country…",
         listbox_widget=FlaggedListboxWidget(multi=True),
-        chips_widget=StyledChipsWidget(),
+        chips_widget=FlaggedChipsWidget(),
     )
     countries_free = ComboboxMultiField(
         "Countries (allow custom)",
@@ -197,14 +180,14 @@ class ComboboxForm(ExampleForm):
         allow_custom_value=True,
         custom_value_label=_add_label,
         listbox_widget=FlaggedListboxWidget(multi=True),
-        chips_widget=StyledChipsWidget(),
+        chips_widget=FlaggedChipsWidget(),
     )
     continents = ComboboxMultiField(
         "Continents",
         suggest=suggest_continents,
         placeholder="Pick continents…",
         min_query_length=0,
-        chips_widget=StyledChipsWidget(),
+        chips_widget=FlaggedChipsWidget(),
     )
     save = SubmitField("Save")
 
