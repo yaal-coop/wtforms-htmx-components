@@ -28,8 +28,7 @@ field constructor with the ``query_widget=`` / ``listbox_widget=`` /
 .. autoclass:: ChipsWidget
     :members: render_chip_label, render_chip
 
-.. autoclass:: SingleChipWidget
-    :members: render_chip_label, render_chip
+.. autoclass:: SingleValueWidget
 
 .. autoclass:: ComboboxWidget
 

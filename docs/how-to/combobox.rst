@@ -12,8 +12,8 @@ suggestion picks it.
 
 The two fields differ in what they store:
 
-- **single value**: one value, shown as a chip and stored in a hidden
-  field;
+- **single value**: one value, shown in the query input and stored in a
+  hidden field, with a ``×`` button that clears it;
 - **multi value**: a list of values, shown as chips with a remove button
   each and stored in a :class:`~wtforms.fields.SelectMultipleField`.
 
@@ -73,7 +73,7 @@ Single, strict
      };
      const remove = async (value) => {
        document.querySelector(
-         `#country-value [data-value="${value}"] [data-combobox-remove]`).click();
+         `#country-value [data-combobox-remove][value="${value}"]`).click();
        await wait(1200);
      };
      // Hide the other comboboxes that show under the listbox.
@@ -152,7 +152,7 @@ Single, allow custom values
      };
      const remove = async (value) => {
        document.querySelector(
-         `#country_free-value [data-value="${value}"] [data-combobox-remove]`).click();
+         `#country_free-value [data-combobox-remove][value="${value}"]`).click();
        await wait(1200);
      };
      // Hide the other comboboxes that show under the listbox.
@@ -346,11 +346,16 @@ on a click on ``save``:
 Render the field
 ----------------
 
-``{{ form.country() }}`` renders the chips, the query input, the search
-button and the listbox, in this order, in a ``<div data-combobox>``. To
-lay them out another way, render each part on its own, as the example
-app does. Put ``data-combobox`` on the element that holds the parts: the
-CSS rules and the script below use it.
+``{{ form.country() }}`` renders the parts in a ``<div data-combobox>``.
+A single combobox renders the query input, the search button, its value
+and the listbox, in this order. A multi combobox renders its chips
+before the query input. To lay them out another way, render each part on
+its own, as the example app does. Put ``data-combobox`` on the element
+that holds the parts: the CSS rules and the script below use it.
+
+Without JavaScript, Enter in the query input clicks the first button of
+the form. Keep the search button before any ``×`` button in the HTML,
+and move the ``×`` with CSS if needed. Otherwise Enter clears a value.
 
 .. code-block:: jinja
 
@@ -380,7 +385,8 @@ which is for the single field only.
        field, as for validators.
    * - ``label_for``
      - Callable ``(value) -> str``. Returns the label of a stored value,
-       shown on the chips and, for the single field, in the query input.
+       shown on the chips, in the query input of the single field and in
+       the accessible name of the ``×`` buttons.
        It gets the value as a string, before ``coerce``. Default:
        :class:`str`.
    * - ``coerce``
@@ -435,7 +441,7 @@ which is for the single field only.
      - Widgets of the parts. Defaults:
        :class:`~wtforms_htmx_components.QueryInputWidget`,
        :class:`~wtforms_htmx_components.ListboxWidget`,
-       :class:`~wtforms_htmx_components.SingleChipWidget`,
+       :class:`~wtforms_htmx_components.SingleValueWidget`,
        :class:`~wtforms_htmx_components.ChipsWidget`.
    * - ``query_render_kw`` / ``listbox_render_kw`` /
        ``value_render_kw`` (single) / ``chips_render_kw`` (multi)
@@ -492,8 +498,10 @@ example to show a hint in a template.
 Make the field read-only
 ------------------------
 
-Add :class:`~wtforms.validators.ReadOnly` to the validators. The field
-renders its chips only, without remove button, search input or listbox.
+Add :class:`~wtforms.validators.ReadOnly` to the validators. A multi
+field renders its chips only, without remove button, search input or
+listbox. A single field renders a read-only text input with the label of
+its value, without ``×``, search button or listbox.
 The validation fails when the posted values differ from the initial
 ones, so a forged request cannot change them:
 
@@ -652,7 +660,9 @@ same from one version to the next:
 - ``role="combobox"`` on the query input, ``role="listbox"`` on the
   suggestions, ``role="option"`` on each suggestion, and
   ``aria-multiselectable="true"`` on the listbox of a multi field;
-- ``data-combobox-values`` on the element that holds the values;
+- ``data-combobox-values`` on the element that holds the values. For a
+  single field, ``data-combobox-label`` on this element holds the label
+  of the value;
 - ``data-combobox-chip`` on each chip, ``data-combobox-chip-label`` on its
   label, and ``data-value`` with its value;
 - ``data-combobox-remove`` on each ``×``;
@@ -690,13 +700,17 @@ What the fields build
   callable calls ``suggest`` on each request. Its ``option_widget`` is
   :class:`~wtforms.widgets.Button`, so each option is a ``<button>``;
 - ``value``: a :class:`~wtforms.fields.HiddenField` that stores the picked
-  value, shown as a chip;
-- ``remove``: a :class:`~wtforms.fields.ButtonField`, the chip's ``×``. It clears
+  value, rendered by
+  :class:`~wtforms_htmx_components.SingleValueWidget` with the ``×``
+  button;
+- ``remove``: a :class:`~wtforms.fields.ButtonField`, the ``×``. It clears
   the value and the query.
 
 The triggers are:
 
-- ``query.triggers("suggestions")``: typing refreshes the listbox;
+- ``query.triggers("suggestions")``: typing refreshes the listbox. When
+  the query is empty, the value is cleared, and the response swaps it
+  too;
 - ``search.triggers("suggestions")``: same, on a click on the search
   button;
 - ``suggestions.triggers("value", pick_value)``: a click on an option
@@ -770,12 +784,11 @@ Every interaction is a regular form submit:
 
 - a click on the search button refreshes the suggestions;
 - a click on a suggestion submits its value;
-- a click on a chip's ``×`` submits the remove button with the chip's
-  value;
+- a click on a ``×`` submits the remove button with its value;
 - a click on ``Save`` submits the form and validates it.
 
 Each submit returns the whole page. With htmx, only the field is
-swapped. After a pick or a click on a chip's ``×``, the query input gets
+swapped. After a pick or a click on a ``×``, the query input gets
 ``autofocus``, so the focus comes back to it when the page loads.
 
 .. _pattern-combobox-keyboard:
@@ -835,7 +848,7 @@ library renders:
 - ``data-combobox`` on the element that holds the parts of the field;
 - ``role="combobox"`` on the query input;
 - ``role="option"`` on each suggestion button;
-- ``data-combobox-remove`` on each chip's ``×``;
+- ``data-combobox-remove`` on each ``×``;
 - ``data-combobox-chip`` on each chip, and ``data-combobox-values`` on the
   element that holds the values.
 
@@ -895,6 +908,14 @@ Key                              Action
 :kbd:`Enter` on a suggestion     Activate the submit button (native)
 :kbd:`Backspace` in empty input  Remove the last chip (multi field)
 ================================ =============================================
+
+The script also keeps the query input of a single combobox in line with
+its value. When the focus moves to another field, text typed but not
+picked goes back to the label of the value. A submit button keeps the
+text, so :class:`~wtforms_htmx_components.NoPendingQuery` can reject it.
+A custom ``value_widget`` must set ``data-combobox-label`` to the label
+of the value for this to work. Emptying the input clears the
+value: the request sent while typing also swaps the value.
 
 Read the source
 ~~~~~~~~~~~~~~~

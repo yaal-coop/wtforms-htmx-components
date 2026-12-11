@@ -159,12 +159,31 @@
     root.querySelector('[role="combobox"]')?.focus();
   });
 
+  // Leaving a single combobox puts the label of its value back in the
+  // input, over text typed but not picked. The value element of the
+  // single combobox holds the label in data-combobox-label.
+  function restoreLabel(root) {
+    const input = root.querySelector('[role="combobox"]');
+    const label = root.querySelector("[data-combobox-label]")?.dataset.comboboxLabel;
+    if (!input || label === undefined || !input.value.trim()) return;
+    input.value = label;
+  }
+
+  // Only a move to another field restores the label. A window switch has
+  // no relatedTarget, and a submit button posts the typed text, so that
+  // the server can reject it.
+  function movesToAnotherField(e) {
+    const next = e.relatedTarget;
+    return !!next && next.type !== "submit" && next.type !== "image";
+  }
+
   // Moving the focus out of the combobox closes the listbox.
   document.addEventListener("focusout", function (e) {
     const root = e.target.closest?.(ROOT);
     if (!root) return;
     if (e.relatedTarget?.closest?.(ROOT) === root) return;
     root.dataset.comboboxClosed = "true";
+    if (movesToAnotherField(e)) restoreLabel(root);
   });
 
   // When an option has the focus, hovering another option moves the focus
@@ -217,6 +236,7 @@
   });
 
   // Browsers ignore autofocus on swapped content: apply it after a pick.
+  // The caret goes after the label of the picked value.
   htmx.onLoad(function (elt) {
     const inputs = elt.matches?.('[role="combobox"][autofocus]')
       ? [elt]
@@ -226,6 +246,8 @@
     if (root && root.dataset.comboboxClosed) {
       delete root.dataset.comboboxClosed;
     }
-    inputs[0].focus();
+    const input = inputs[0];
+    input.focus();
+    input.setSelectionRange(input.value.length, input.value.length);
   });
 })();

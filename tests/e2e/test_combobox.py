@@ -21,19 +21,21 @@ def _wait_for_settle(page):
     page.wait_for_function("!document.querySelector('.htmx-settling')")
 
 
-def _clear_country_chip(page):
-    """Remove the initial FR chip so the search input shows."""
-    page.locator(
-        '#country-value [data-combobox-chip][data-value="FR"] [data-combobox-remove]'
-    ).click()
-    expect(page.locator("#country-value [data-combobox-chip]")).to_have_count(0)
+def _single_value(page, name):
+    return page.locator(f'#{name}-value input[type="hidden"]')
+
+
+def _clear_country(page):
+    """Clear the initial FR value with the × button."""
+    page.locator("#country-value [data-combobox-remove]").click()
+    expect(_single_value(page, "country")).to_have_value("")
     _wait_for_settle(page)
 
 
 def test_combobox_single_keystroke_swaps_only_listbox(page, nav):
     """Typing in the search input swaps just the listbox, not the input."""
     _goto(page, nav)
-    _clear_country_chip(page)
+    _clear_country(page)
     search = page.locator("input#country-query")
     search.fill("ger")
     listbox = page.locator("#country-suggestions")
@@ -41,26 +43,69 @@ def test_combobox_single_keystroke_swaps_only_listbox(page, nav):
     expect(listbox.locator("[role='option']", has_text="Germany")).not_to_have_count(0)
 
 
-def test_combobox_single_click_renders_chip(page, nav):
-    """Clicking a suggestion replaces the input with a chip carrying the picked code."""
+def test_combobox_single_click_stores_the_value(page, nav):
+    """Clicking a suggestion stores its value and shows its label in the input."""
     _goto(page, nav)
-    _clear_country_chip(page)
+    _clear_country(page)
     page.locator("input#country-query").fill("ger")
     expect(page.locator("#country-suggestions [role='option']").first).to_be_visible()
     page.locator("#country-suggestions button", has_text="Germany").click()
-    chip = page.locator('#country-value [data-combobox-chip][data-value="DE"]')
-    expect(chip).to_have_count(1)
+    expect(_single_value(page, "country")).to_have_value("DE")
+    expect(page.locator("input#country-query")).to_have_value("Germany")
+    expect(page.locator("#country-value [data-combobox-remove]")).to_have_count(1)
 
 
-def test_combobox_single_remove_chip_clears_value(page, nav):
-    """Clicking the chip's × clears the value and restores the search input."""
+def test_combobox_single_pick_puts_the_caret_at_the_end(page, nav):
+    """After a pick, the caret is at the end of the label, not at the start."""
     _goto(page, nav)
-    chip = page.locator('#country-value [data-combobox-chip][data-value="FR"]')
-    expect(chip).to_be_visible()
-    chip.locator("[data-combobox-remove]").click()
-    expect(page.locator("#country-value [data-combobox-chip]")).to_have_count(0)
-    expect(page.locator("input#country-query")).to_be_visible()
-    expect(page.locator("input#country-query")).to_be_focused()
+    page.locator("input#country_free-query").fill("ger")
+    page.locator("#country_free-suggestions button", has_text="Germany").click()
+    page.wait_for_function(
+        "document.activeElement.id === 'country_free-query'"
+        " && document.activeElement.value === 'Germany'"
+        " && document.activeElement.selectionStart === 7"
+    )
+
+
+def test_combobox_single_clear_button_clears_value(page, nav):
+    """Clicking × clears the value and the input, and focuses the input."""
+    _goto(page, nav)
+    query = page.locator("input#country-query")
+    expect(query).to_have_value("France")
+    page.locator("#country-value [data-combobox-remove]").click()
+    expect(_single_value(page, "country")).to_have_value("")
+    expect(query).to_have_value("")
+    expect(query).to_be_focused()
+    expect(page.locator("#country-value [data-combobox-remove]")).to_have_count(0)
+
+
+def test_combobox_single_emptying_the_input_clears_value(page, nav):
+    """Deleting the text clears the value without a click on ×."""
+    _goto(page, nav)
+    page.locator("input#country-query").fill("")
+    expect(_single_value(page, "country")).to_have_value("")
+    expect(page.locator("#country-value [data-combobox-remove]")).to_have_count(0)
+
+
+def test_combobox_single_leaving_restores_the_label(page, nav):
+    """Text typed but not picked goes back to the label of the value on blur."""
+    _goto(page, nav)
+    query = page.locator("input#country-query")
+    query.fill("Fran")
+    expect(page.locator("#country-suggestions [role='option']").first).to_be_visible()
+    page.locator("input#countries-query").focus()
+    expect(query).to_have_value("France")
+    expect(_single_value(page, "country")).to_have_value("FR")
+
+
+def test_combobox_single_submit_button_keeps_the_typed_text(page, nav):
+    """Moving the focus to a submit button keeps the text, for the server to check."""
+    _goto(page, nav)
+    query = page.locator("input#country-query")
+    query.fill("Fran")
+    expect(page.locator("#country-suggestions [role='option']").first).to_be_visible()
+    page.get_by_role("button", name="Save").focus()
+    expect(query).to_have_value("Fran")
 
 
 def test_combobox_multi_add_chip(page, nav):
@@ -187,18 +232,15 @@ def test_combobox_single_free_synthetic_option_appears(page, nav):
     expect(listbox.locator("button", has_text='Add "Atlantis"')).to_have_count(1)
 
 
-def test_combobox_single_free_pick_synthetic_renders_chip(page, nav):
-    """Clicking the synthetic option commits the raw query and surfaces a chip."""
+def test_combobox_single_free_pick_synthetic_stores_the_query(page, nav):
+    """Clicking the synthetic option stores the raw query."""
     _goto(page, nav)
     page.locator("input#country_free-query").fill("Atlantis")
     expect(
         page.locator("#country_free-suggestions [role='option']").first
     ).to_be_visible()
     page.locator("#country_free-suggestions button", has_text="Atlantis").click()
-    chip = page.locator(
-        '#country_free-value [data-combobox-chip][data-value="Atlantis"]'
-    )
-    expect(chip).to_have_count(1)
+    expect(_single_value(page, "country_free")).to_have_value("Atlantis")
 
 
 def test_combobox_single_free_synthetic_suppressed_when_catalog_match(page, nav):
@@ -566,7 +608,7 @@ def test_combobox_change_event_on_pick_remove_and_backspace(page, nav):
 def test_combobox_change_event_on_single_pick(page, nav):
     """Picking a value in a single combobox dispatches combobox:change."""
     _goto(page, nav)
-    _clear_country_chip(page)
+    _clear_country(page)
     page.evaluate(_RECORD_CHANGES)
     page.locator("input#country-query").fill("ger")
     expect(page.locator("#country-suggestions [role='option']").first).to_be_visible()

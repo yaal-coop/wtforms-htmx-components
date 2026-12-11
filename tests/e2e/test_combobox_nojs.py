@@ -19,7 +19,7 @@ def _submit(page, selector):
 
 
 def test_single_search_then_select_nojs(page_nojs, nav_nojs):
-    """Type, click Search, click a suggestion. A chip with the picked code appears."""
+    """Clear, type, click Search, click a suggestion: the value is stored."""
     _goto(page_nojs, nav_nojs)
 
     _submit(page_nojs, '#country-value button[name="country-remove"][value="FR"]')
@@ -28,9 +28,8 @@ def test_single_search_then_select_nojs(page_nojs, nav_nojs):
     _submit(page_nojs, "button[name='country-search']")
 
     _submit(page_nojs, '#country-suggestions button[value="DE"]')
-    expect(
-        page_nojs.locator('#country-value [data-combobox-chip][data-value="DE"]')
-    ).to_have_count(1)
+    expect(page_nojs.locator('#country-value input[type="hidden"]')).to_have_value("DE")
+    expect(page_nojs.locator("#country-query")).to_have_value("Germany")
 
 
 def test_multi_search_then_add_nojs(page_nojs, nav_nojs):
@@ -70,18 +69,16 @@ def test_multi_pick_renders_autofocus_on_query_nojs(page_nojs, nav_nojs):
 
 
 def test_single_free_synthetic_pick_nojs(page_nojs, nav_nojs):
-    """Type off-catalog, Search, click the "Add ..." synthetic option: chip appears."""
+    """Type off-catalog, Search, click the "Add ..." option: the query is stored."""
     _goto(page_nojs, nav_nojs)
 
     page_nojs.locator("input[name='country_free-query']").fill("Atlantis")
     _submit(page_nojs, "button[name='country_free-search']")
 
     _submit(page_nojs, '#country_free-suggestions button[value="Atlantis"]')
-    expect(
-        page_nojs.locator(
-            '#country_free-value [data-combobox-chip][data-value="Atlantis"]'
-        )
-    ).to_have_count(1)
+    expect(page_nojs.locator('#country_free-value input[type="hidden"]')).to_have_value(
+        "Atlantis"
+    )
 
 
 def test_multi_free_synthetic_pick_nojs(page_nojs, nav_nojs):
@@ -111,9 +108,7 @@ def test_enter_in_a_query_searches_without_javascript(browser, live_server):
         query.press("Enter")
 
     expect(page.locator('#countries-suggestions button[value="PS"]')).to_have_count(1)
-    expect(
-        page.locator('#country-value [data-combobox-chip][data-value="FR"]')
-    ).to_have_count(1)
+    expect(page.locator('#country-value input[type="hidden"]')).to_have_value("FR")
     expect(
         page.locator('#countries-value [data-combobox-chip][data-value="FR"]')
     ).to_have_count(1)
@@ -128,3 +123,18 @@ def test_min_query_length_zero_search_lists_every_option_nojs(page_nojs, nav_noj
 
     _submit(page_nojs, "button[name='continents-search']")
     expect(options).to_have_count(7)
+
+
+def test_enter_in_a_single_query_keeps_its_value_nojs(browser, live_server):
+    """Without JS, Enter in a single query clicks Search, not the clear button."""
+    context = browser.new_context(java_script_enabled=False)
+    page = context.new_page()
+    page.goto(f"{live_server}/patterns/combobox")
+
+    query = page.locator("input[name='country-query']")
+    query.fill("France")
+    with page.expect_navigation():
+        query.press("Enter")
+
+    expect(page.locator('#country-value input[type="hidden"]')).to_have_value("FR")
+    context.close()

@@ -27,11 +27,12 @@
         <div data-combobox>
           {{ form.country.label }}
           <div class="combobox">
+            {# Without JS, Enter clicks the first button: Search before ×. #}
             <div role="group" class="combobox-search">
               {{ form.country.query() }}
               {{ form.country.search() }}
+              {{ form.country.value() }}
             </div>
-            {{ form.country.value() }}
             {{ form.country.suggestions() }}
           </div>
         </div>
@@ -42,11 +43,12 @@
         <div data-combobox>
           {{ form.country_free.label }}
           <div class="combobox">
+            {# Without JS, Enter clicks the first button: Search before ×. #}
             <div role="group" class="combobox-search">
               {{ form.country_free.query() }}
               {{ form.country_free.search() }}
+              {{ form.country_free.value() }}
             </div>
-            {{ form.country_free.value() }}
             {{ form.country_free.suggestions() }}
           </div>
         </div>

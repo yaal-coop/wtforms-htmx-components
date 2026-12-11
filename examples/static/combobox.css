@@ -212,65 +212,63 @@
 }
 
 /* ------------------------------------------------------------------
- * Single combobox: chip mode
+ * Single combobox: clear button
  *
- * Hide the input and listbox while a chip is shown, and the empty chip
- * wrapper otherwise.
+ * The template renders the query input, Search, then the value, so
+ * that Enter without JS clicks Search. ``order`` shows the × button
+ * between the input and Search.
  * ------------------------------------------------------------------ */
 
-.single-value:not(:has([data-combobox-chip])) {
-  display: none;
-}
-
-.combobox:has(> .single-value > [data-combobox-chip]) > .combobox-search,
-.combobox:has(> .single-value > [data-combobox-chip]) > [role="listbox"] {
-  display: none;
-}
-
-/* Input-shaped value display with a grouped × clear button. */
-.single-value > [data-combobox-chip] {
+.combobox-search > [data-combobox-values] {
+  order: 1;
   display: flex;
-  align-items: center;
-  gap: 0.5rem;
-  width: 100%;
-  padding: var(--pico-form-element-spacing-vertical) var(--pico-form-element-spacing-horizontal);
-  border: var(--pico-border-width) solid var(--pico-form-element-border-color);
-  border-radius: var(--pico-border-radius);
-  background: var(--pico-form-element-background-color);
-  color: var(--pico-color);
-  font-size: 1rem;
-  line-height: var(--pico-line-height);
-  margin: 0;
-}
-
-.single-value > [data-combobox-chip] > [data-combobox-chip-label] {
-  flex: 1 1 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.5rem;
-  min-width: 0;
-}
-
-.single-value > [data-combobox-chip] > [data-combobox-remove] {
   flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 1.5rem;
-  height: 1.5rem;
-  padding: 0;
+}
+
+.combobox-search > [data-combobox-values]:not(:has([data-combobox-remove])) {
+  display: none;
+}
+
+/* Search shows last: round its corners, which Pico gives to the last
+   child of the group. */
+.combobox-search > button[type="submit"]:not([data-combobox-remove]) {
+  order: 2;
+  border-top-right-radius: var(--pico-border-radius);
+  border-bottom-right-radius: var(--pico-border-radius);
+}
+
+/* The × looks like the end of the input: no border between them. */
+.combobox-search:has(> [data-combobox-values] [data-combobox-remove]) > input {
+  border-right-color: transparent;
+}
+
+/* The group draws the focus ring: the input's own ring would show
+   between the input and the ×. */
+.combobox-search:has(> [data-combobox-values] [data-combobox-remove]) > input:focus {
+  box-shadow: none;
+}
+
+.combobox-search > [data-combobox-values] > [data-combobox-remove] {
+  width: 2.5rem;
   margin: 0;
-  border: none;
-  border-radius: 999px;
-  background: transparent;
+  padding: 0;
+  border: var(--pico-border-width) solid var(--pico-form-element-border-color);
+  border-left: none;
+  border-radius: 0;
+  background: var(--pico-form-element-background-color);
   color: var(--pico-muted-color);
-  cursor: pointer;
   font-size: 1.25rem;
   line-height: 1;
-  transition: background-color 100ms ease-out, color 100ms ease-out;
+  cursor: pointer;
+  box-shadow: none;
 }
 
-.single-value > [data-combobox-chip] > [data-combobox-remove]:hover {
-  background: var(--pico-secondary-background);
-  color: var(--pico-color);
+.combobox-search:has(> input:focus) > [data-combobox-values] > [data-combobox-remove] {
+  border-color: var(--pico-form-element-active-border-color);
+  background: var(--pico-form-element-active-background-color);
+}
+
+/* Pico sets --pico-color to the inverse color on a hovered button. */
+.combobox-search > [data-combobox-values] > [data-combobox-remove]:is(:hover, :focus) {
+  color: var(--pico-contrast);
 }

@@ -9,7 +9,7 @@ from .combobox import ComboboxSingleField
 from .combobox import ComboboxWidget
 from .combobox import ListboxWidget
 from .combobox import QueryInputWidget
-from .combobox import SingleChipWidget
+from .combobox import SingleValueWidget
 from .validators import MaxItems
 from .validators import NoPendingQuery
 
@@ -23,5 +23,5 @@ __all__ = [
     "MaxItems",
     "NoPendingQuery",
     "QueryInputWidget",
-    "SingleChipWidget",
+    "SingleValueWidget",
 ]

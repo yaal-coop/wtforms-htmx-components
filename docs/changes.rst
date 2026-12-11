@@ -6,11 +6,22 @@ Version 0.4.0
 
 Unreleased
 
+- Breaking: a single combobox shows its value in the query input, not
+  in a chip. Its value renders as a hidden input and a ``×`` button
+  that clears it, after the search button. ``SingleValueWidget``
+  replaces ``SingleChipWidget``. Emptying the query input clears the
+  value: with htmx, the request sent while typing also swaps the value.
+  With ``combobox.js``, moving the focus to another field puts the label
+  of the value back in the input.
+- A read-only or disabled single combobox renders a read-only or
+  disabled text input with the label of its value.
 - ``ChipsWidget.render_chip_label`` changes the label of a chip, for
-  example to add an icon, without rewriting ``render_chip``.- Chips have ``data-combobox-chip`` and their label
+  example to add an icon, without rewriting ``render_chip``.
+- Chips have ``data-combobox-chip`` and their label
   ``data-combobox-chip-label``. The element that holds the values has
   ``data-combobox-values``. The documentation lists the attributes,
-  roles and ids that stay stable, for CSS.- ``combobox.js``: :kbd:`Backspace` in an empty query input only removes
+  roles and ids that stay stable, for CSS.
+- ``combobox.js``: :kbd:`Backspace` in an empty query input only removes
   chips.
 - A combobox can be the source of a wtforms-htmx trigger, with
   ``on="combobox:change"``. ``combobox.js`` dispatches this event on the

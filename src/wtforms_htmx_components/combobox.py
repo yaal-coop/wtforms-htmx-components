@@ -143,7 +143,7 @@ def _default_remove_label(label: Any) -> str:
     return f"Remove {label}"
 
 
-class _ChipRenderer:
+class _RemoveLabel:
     _remove_label: Callable[[Any], str] | None = None
 
     def _resolve_remove_label(self, field: Any) -> Callable[[Any], str]:
@@ -153,6 +153,31 @@ class _ChipRenderer:
             or getattr(field._form, "_remove_label", None)
             or _default_remove_label
         )
+
+
+class ChipsWidget(_RemoveLabel):
+    """Render the stored values of a multi combobox as chips.
+
+    Each chip has a label, a ``×`` remove button and a hidden input
+    that sends the value with the form. ``remove_label`` gives the
+    accessible name of the remove button from the chip's label. With the
+    ``readonly`` or ``disabled`` flag, the chips have no remove button,
+    and a disabled field does not send its values. Override
+    :meth:`render_chip_label` to change the label of a chip, or
+    :meth:`render_chip` to change its whole markup.
+    """
+
+    def __init__(self, remove_label: Callable[[Any], str] | None = None) -> None:
+        self._remove_label = remove_label
+
+    def __call__(self, field: Any, **kwargs: Any) -> Markup:
+        attrs: dict[str, Any] = {"id": field.id, "data-combobox-values": True}
+        attrs.update(kwargs)
+        remove = None if _locked(field) else field._form.remove
+        chips = [
+            self.render_chip(field, opt.data, opt.label.text, remove) for opt in field
+        ]
+        return Markup(f"<div {html_params(**attrs)}>{''.join(chips)}</div>")
 
     def render_chip_label(self, field: Any, value: Any, label: Any) -> Any:
         """Render the label of one chip.
@@ -188,16 +213,15 @@ class _ChipRenderer:
         )
 
 
-class ChipsWidget(_ChipRenderer):
-    """Render the stored values of a multi combobox as chips.
+class SingleValueWidget(_RemoveLabel):
+    """Render the value of a single combobox: a hidden input and a clear button.
 
-    Each chip has a label, a ``×`` remove button and a hidden input
-    that sends the value with the form. ``remove_label`` gives the
-    accessible name of the remove button from the chip's label. With the
-    ``readonly`` or ``disabled`` flag, the chips have no remove button,
-    and a disabled field does not send its values. Override
-    :meth:`render_chip_label` to change the label of a chip, or
-    :meth:`render_chip` to change its whole markup.
+    The query input shows the label of the value. The ``×`` button clears
+    the value. It is left out without a value, or when the field is
+    read-only or disabled. It is out of the tab order: emptying the query
+    input clears the value too. ``remove_label`` gives its accessible name
+    from the label of the value. ``data-combobox-label`` holds the label:
+    ``combobox.js`` puts it back in the query input.
     """
 
     def __init__(self, remove_label: Callable[[Any], str] | None = None) -> None:
@@ -206,42 +230,25 @@ class ChipsWidget(_ChipRenderer):
     def __call__(self, field: Any, **kwargs: Any) -> Markup:
         attrs: dict[str, Any] = {"id": field.id, "data-combobox-values": True}
         attrs.update(kwargs)
-        remove = None if _locked(field) else field._form.remove
-        chips = [
-            self.render_chip(field, opt.data, opt.label.text, remove) for opt in field
-        ]
-        return Markup(f"<div {html_params(**attrs)}>{''.join(chips)}</div>")
+        value = field.data or ""
+        disabled = bool(field.flags.disabled)
+        hidden = html_params(
+            type="hidden", name=field.name, value=value, disabled=disabled
+        )
+        if value:
+            attrs.setdefault("data-combobox-label", field._form._label_for(value))
+        button = ""
+        if value and not _locked(field):
+            label = attrs["data-combobox-label"]
+            button = field._form.remove(
+                value=value,
+                label="×",
+                id=False,
+                tabindex="-1",
+                aria_label=self._resolve_remove_label(field)(label),
+            )
 
-
-class SingleChipWidget(_ChipRenderer):
-    """Render the value of a single combobox as one removable chip.
-
-    Without a value, it renders an empty hidden input. The chip's ``×``
-    clears the value. ``remove_label`` gives the accessible name of the
-    remove button from the chip's label. The library ships no CSS: hiding
-    the query input while a chip is shown is up to the application.
-    Override :meth:`render_chip_label` to change the label of the chip, or
-    :meth:`render_chip` to change its whole markup.
-    """
-
-    def __init__(
-        self,
-        label_for: Callable[[Any], str],
-        remove_label: Callable[[Any], str] | None = None,
-    ) -> None:
-        self._label_for = label_for
-        self._remove_label = remove_label
-
-    def __call__(self, field: Any, **kwargs: Any) -> Markup:
-        attrs: dict[str, Any] = {"id": field.id, "data-combobox-values": True}
-        attrs.update(kwargs)
-        if not field.data:
-            hidden = html_params(type="hidden", name=field.name, value="")
-            return Markup(f"<div {html_params(**attrs)}><input {hidden}></div>")
-
-        remove = None if _locked(field) else field._form.remove
-        chip = self.render_chip(field, field.data, self._label_for(field.data), remove)
-        return Markup(f"<div {html_params(**attrs)}>{chip}</div>")
+        return Markup(f"<div {html_params(**attrs)}><input {hidden}>{button}</div>")
 
 
 _QUERY_ATTRS = frozenset({"aria-invalid", "aria-describedby", "aria-required"})
@@ -250,15 +257,21 @@ _QUERY_ATTRS = frozenset({"aria-invalid", "aria-describedby", "aria-required"})
 class ComboboxWidget:
     """Render the parts of a combobox in a ``<div data-combobox>``.
 
-    The order is: the stored values, the query input, the search button
-    and the listbox. The chips of a multi combobox show before the query
-    input. Without ``search_label``, the search button is left out. A
-    read-only or disabled field renders its stored values only.
+    A multi combobox renders its chips, the query input, the search button
+    and the listbox. A single combobox renders the query input, the search
+    button, its value and the listbox: without JavaScript, Enter in the
+    query input clicks the first button of the form, which must not be the
+    clear button. Without ``search_label``, the search button is left out.
 
     The ``<div>`` gets the field's ``id``, so htmx requests sent by the
     combobox name the field. ``aria-invalid``, ``aria-describedby`` and
     ``aria-required`` go to the query input, the element that has the
-    focus. A read-only or disabled field keeps them on the ``<div>``.
+    focus.
+
+    A read-only or disabled multi combobox renders its chips only, and the
+    ``<div>`` keeps the error attributes. A read-only or disabled single
+    combobox renders a read-only or disabled text input with the label of
+    its value.
     """
 
     def __call__(self, field: Any, **kwargs: Any) -> Markup:
@@ -271,18 +284,37 @@ class ComboboxWidget:
                 attrs[key] = value
 
         if field.flags.readonly or field.flags.disabled:
-            # No query input: the <div> keeps the error attributes.
+            return self._render_locked(field, attrs, query_attrs)
+
+        search = field.search() if "search" in field.form else ""
+        query = field.query(**query_attrs)
+        if field._values_first:
+            parts = [field.value(), query, search, field.suggestions()]
+        else:
+            parts = [query, search, field.value(), field.suggestions()]
+
+        return Markup(f"<div {html_params(**attrs)}>{''.join(map(str, parts))}</div>")
+
+    def _render_locked(
+        self, field: Any, attrs: dict[str, Any], query_attrs: dict[str, Any]
+    ) -> Markup:
+        if field._values_first:
             attrs.update(query_attrs)
             return Markup(f"<div {html_params(**attrs)}>{field.value()}</div>")
 
-        search = field.search() if "search" in field.form else ""
+        query = field.form.query
+        value = field.form.value.data
+        text = html_params(
+            type="text",
+            id=query.id,
+            name=query.name,
+            value=field.label_for(value) if value else "",
+            readonly=bool(field.flags.readonly),
+            disabled=bool(field.flags.disabled),
+            **query_attrs,
+        )
         return Markup(
-            f"<div {html_params(**attrs)}>"
-            f"{field.value()}"
-            f"{field.query(**query_attrs)}"
-            f"{search}"
-            f"{field.suggestions()}"
-            f"</div>"
+            f"<div {html_params(**attrs)}><input {text}>{field.value()}</div>"
         )
 
 
@@ -476,6 +508,8 @@ class ComboboxField(FormField):
 
     _storage_name: str = "value"
     _label_for: Callable[[Any], str]
+    # Whether the stored values render before the query input.
+    _values_first: bool = True
 
     @property
     def label_for(self) -> Callable[[Any], str]:
@@ -615,9 +649,10 @@ def _static_or_none(func: Callable[..., Any] | None) -> Any:
 def _sync_single_query(form: Any, label_for: Callable[[Any], str]) -> None:
     """Clear the value of an emptied query, or fill an empty query with the label.
 
-    The user empties the query to clear the value. A locked field posts
-    no query, and a disabled one no value: both keep their value. A value
-    with an empty label renders an empty query, which does not clear it.
+    The user empties the query to clear the value. A read-only field
+    posts the label as query, and a disabled one posts nothing: both keep
+    their value. A value with an empty label renders an empty query, which
+    does not clear it.
     """
     value = form.value.data
     if not value or (form.query.data or "").strip():
@@ -629,6 +664,19 @@ def _sync_single_query(form: Any, label_for: Callable[[Any], str]) -> None:
         return
 
     form.query.data = label
+
+
+def _refresh_cleared_value(_form: Any, _source: Any, target: Any) -> Any:
+    """Re-render the value of a single combobox that typing has just cleared.
+
+    The request sent while the user types posts the query. An empty query
+    clears the value, and the response also swaps the value, out of band.
+    """
+    value = target._form.value
+    if value.raw_data and value.raw_data[0] and not value.data:
+        return [None, value]
+
+    return None
 
 
 def _build_single_inner_form(
@@ -652,7 +700,7 @@ def _build_single_inner_form(
 
     attrs: dict[str, Any] = {
         "query": StringField(render_kw=query_render_kw, widget=query_widget).triggers(
-            "suggestions", on=query_event
+            "suggestions", _refresh_cleared_value, on=query_event
         ),
         "suggestions": (
             SelectField(
@@ -684,6 +732,7 @@ def _build_single_inner_form(
 
     attrs["post_process"] = post_process
     attrs["_remove_label"] = _static_or_none(remove_label)
+    attrs["_label_for"] = staticmethod(label_for)
     attrs["Meta"] = _InnerMeta
     return type("_ComboboxSingleInnerForm", (_ComboboxInnerForm,), attrs)
 
@@ -702,6 +751,7 @@ class ComboboxSingleField(ComboboxField):
     """
 
     _storage_name = "value"
+    _values_first = False
 
     def _to_storage(self, data: Any) -> Any:
         return self._value_for(data)
@@ -769,7 +819,7 @@ class ComboboxSingleField(ComboboxField):
             search_label=search_label,
             query_widget=query_widget or QueryInputWidget(),
             listbox_widget=listbox_widget or ListboxWidget(),
-            value_widget=value_widget or SingleChipWidget(label_for=label_for),
+            value_widget=value_widget or SingleValueWidget(),
             query_render_kw=query_render_kw,
             listbox_render_kw=listbox_render_kw,
             value_render_kw=value_render_kw,

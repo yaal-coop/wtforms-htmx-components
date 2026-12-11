@@ -290,16 +290,55 @@ def test_single_allow_custom_value_default_false_no_synthetic():
     assert form.country.suggestions.choices == []
 
 
-def test_single_chip_mode_renders_chip_when_value_set():
-    """The value widget emits a chip when value is set."""
+def test_single_value_widget_renders_hidden_input_and_clear_button():
+    """The value renders as a hidden input and a clear button out of the tab order."""
     form = _SingleForm(obj=_State(country="FR"))
     html = str(form.country.value())
-    assert 'id="country-value"' in html
-    assert 'data-value="FR"' in html
-    assert "France" in html
-    assert 'name="country-remove"' in html
-    assert 'name="country-value"' in html
-    assert 'value="FR"' in html
+    assert html.startswith(
+        '<div data-combobox-label="France" data-combobox-values id="country-value">'
+    )
+    assert 'name="country-value" type="hidden" value="FR"' in html
+    button = re.search(r"<button [^>]*>", html).group()
+    assert 'name="country-remove"' in button
+    assert 'aria-label="Remove France"' in button
+    assert 'tabindex="-1"' in button
+    assert "data-combobox-remove" in button
+    assert form.country.query.data == "France"
+
+
+def test_single_value_widget_without_value_has_no_clear_button():
+    """Without a value, the single value renders an empty hidden input only."""
+    html = str(_SingleForm().country.value())
+    assert 'name="country-value" type="hidden" value=""' in html
+    assert "<button" not in html
+    assert "data-combobox-label" not in html
+
+
+def test_single_renders_the_value_after_the_search_button():
+    """Without JS, Enter clicks the first button: the search button comes first."""
+    html = str(_SingleForm(obj=_State(country="FR")).country())
+    assert html.index('name="country-query"') < html.index('name="country-search"')
+    assert html.index('name="country-search"') < html.index('name="country-remove"')
+
+
+def test_single_typing_that_empties_the_query_swaps_the_value():
+    """The typing request that clears the value also re-renders it out of band."""
+    form = _SingleForm(
+        _formdata({"country-query": "", "country-value": "FR"}),
+        headers={"HX-Request": "true", "HX-Trigger": "country-suggestions"},
+    )
+    body = form.partial().body
+    assert 'id="country-suggestions"' in body
+    assert re.search(r'id="country-value"[^>]*>[^<]*<input [^>]*value=""', body)
+
+
+def test_single_typing_keeps_the_value_out_of_the_response():
+    """A typing request that does not clear the value does not re-render it."""
+    form = _SingleForm(
+        _formdata({"country-query": "ger", "country-value": "FR"}),
+        headers={"HX-Request": "true", "HX-Trigger": "country-suggestions"},
+    )
+    assert 'id="country-value"' not in form.partial().body
 
 
 def test_single_chip_mode_renders_empty_wrapper_when_value_empty():
@@ -977,7 +1016,7 @@ def test_single_coerce_turns_the_value_into_an_object():
         obj=SimpleNamespace(country=_Country("FR"))
     )
     assert form.country.data == _Country("FR")
-    assert 'data-value="FR"' in str(form.country())
+    assert 'name="country-value" type="hidden" value="FR"' in str(form.country())
 
 
 def test_single_unknown_value_is_an_error():
@@ -1119,15 +1158,43 @@ def test_disabled_rejects_a_posted_value():
     assert form.countries.errors == ["This field is disabled and cannot have a value."]
 
 
-def test_single_readonly_renders_the_chip_without_remove_button():
-    """A read-only single field renders its chip without remove button."""
+def test_single_readonly_renders_a_readonly_text_input():
+    """A read-only single field shows its label in a read-only input, without ×."""
     form = _single_form_class(validators=[ReadOnly()])(
         obj=SimpleNamespace(country="FR")
     )
-    html = str(form.country())
-    assert 'data-value="FR"' in html
+    html = str(form.country(aria_invalid="true"))
+    text = re.search(r'<input [^>]*name="country-query"[^>]*>', html).group()
+    assert 'id="country-query"' in text
+    assert "readonly" in text
+    assert 'value="France"' in text
+    assert 'aria-invalid="true"' in text
+    assert 'role="combobox"' not in html
     assert "country-remove" not in html
-    assert "country-query" not in html
+    assert "country-suggestions" not in html
+    assert 'name="country-value" type="hidden" value="FR"' in html
+
+
+def test_single_readonly_keeps_its_value_when_posted_unchanged():
+    """A read-only single field posts its label as query and keeps its value."""
+    form = _single_form_class(validators=[ReadOnly()])(
+        _formdata({"country-query": "France", "country-value": "FR"}),
+        obj=SimpleNamespace(country="FR"),
+    )
+    assert form.validate()
+    assert form.country.data == "FR"
+
+
+def test_single_disabled_renders_a_disabled_text_input():
+    """A disabled single field shows its label in a disabled input."""
+    form = _single_form_class(validators=[Disabled()])(
+        obj=SimpleNamespace(country="FR")
+    )
+    html = str(form.country())
+    text = re.search(r'<input [^>]*name="country-query"[^>]*>', html).group()
+    assert "disabled" in text
+    assert 'value="France"' in text
+    assert 'disabled name="country-value"' in html
 
 
 def test_disabled_accepts_no_posted_value():

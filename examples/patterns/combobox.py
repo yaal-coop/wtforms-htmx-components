@@ -16,8 +16,7 @@ The example subclasses the widgets:
 
 - ``FlaggedListboxWidget`` shows a country flag before each catalog
   option.
-- ``FlaggedSingleChipWidget`` and ``FlaggedChipsWidget`` show a flag in
-  the chips of catalog values.
+- ``FlaggedChipsWidget`` shows a flag in the chips of catalog values.
 
 The example CSS styles the combobox with its ``data-combobox-*``
 attributes and ARIA roles.
@@ -43,7 +42,6 @@ from wtforms_htmx_components import ChipsWidget
 from wtforms_htmx_components import ComboboxMultiField
 from wtforms_htmx_components import ComboboxSingleField
 from wtforms_htmx_components import ListboxWidget
-from wtforms_htmx_components import SingleChipWidget
 
 from .. import bp
 from .._shared import _INITIAL_STATE
@@ -91,7 +89,7 @@ class FlaggedListboxWidget(ListboxWidget):
         return button(label=label)
 
 
-class FlaggedChipMixin:
+class FlaggedChipsWidget(ChipsWidget):
     """Chips with a flag before the label of catalog values."""
 
     def render_chip_label(self, field, value, label):
@@ -99,14 +97,6 @@ class FlaggedChipMixin:
             return label
 
         return _flag_img(value) + label
-
-
-class FlaggedSingleChipWidget(FlaggedChipMixin, SingleChipWidget):
-    """Single chip with a flag before the label of catalog values."""
-
-
-class FlaggedChipsWidget(FlaggedChipMixin, ChipsWidget):
-    """Chips with a flag before the label of catalog values."""
 
 
 def suggest_countries(query, _form):
@@ -150,8 +140,6 @@ class ComboboxForm(ExampleForm):
         validators=[valid_country_code],
         placeholder="Type a country…",
         listbox_widget=FlaggedListboxWidget(),
-        value_widget=FlaggedSingleChipWidget(label_for=_label_for_country),
-        value_render_kw={"class": "single-value"},
     )
     country_free = ComboboxSingleField(
         "Country (allow custom)",
@@ -161,8 +149,6 @@ class ComboboxForm(ExampleForm):
         allow_custom_value=True,
         custom_value_label=_add_label,
         listbox_widget=FlaggedListboxWidget(),
-        value_widget=FlaggedSingleChipWidget(label_for=_label_for_country),
-        value_render_kw={"class": "single-value"},
     )
     countries = ComboboxMultiField(
         "Countries (strict)",
