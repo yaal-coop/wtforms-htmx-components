@@ -4,7 +4,7 @@ Changes
 Version 0.4.1
 -------------
 
-Unreleased
+Released 2026-12-11
 
 - ``combobox.js``: a click outside a single combobox, on the page
   background for example, puts the label of the value back in the
