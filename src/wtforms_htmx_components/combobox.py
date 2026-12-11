@@ -143,7 +143,15 @@ def _default_remove_label(label: Any) -> str:
 
 
 class _ChipRenderer:
-    _remove_label: Callable[[Any], str]
+    _remove_label: Callable[[Any], str] | None = None
+
+    def _resolve_remove_label(self, field: Any) -> Callable[[Any], str]:
+        """Return the widget's remove_label, else the field's, else the default."""
+        return (
+            self._remove_label
+            or getattr(field._form, "_remove_label", None)
+            or _default_remove_label
+        )
 
     def render_chip(self, field: Any, value: Any, label: Any, remove: Any) -> str:
         """Render one chip.
@@ -159,7 +167,7 @@ class _ChipRenderer:
                 value=value,
                 label="×",
                 id=False,
-                aria_label=self._remove_label(label),
+                aria_label=self._resolve_remove_label(field)(label),
             )
         )
         return _render_chip(
@@ -183,7 +191,7 @@ class ChipsWidget(_ChipRenderer):
     """
 
     def __init__(self, remove_label: Callable[[Any], str] | None = None) -> None:
-        self._remove_label = remove_label or _default_remove_label
+        self._remove_label = remove_label
 
     def __call__(self, field: Any, **kwargs: Any) -> Markup:
         attrs: dict[str, Any] = {"id": field.id}
@@ -211,7 +219,7 @@ class SingleChipWidget(_ChipRenderer):
         remove_label: Callable[[Any], str] | None = None,
     ) -> None:
         self._label_for = label_for
-        self._remove_label = remove_label or _default_remove_label
+        self._remove_label = remove_label
 
     def __call__(self, field: Any, **kwargs: Any) -> Markup:
         attrs: dict[str, Any] = {"id": field.id}
@@ -535,6 +543,11 @@ def _query_render_kw(
     return render_kw
 
 
+def _static_or_none(func: Callable[..., Any] | None) -> Any:
+    """Wrap a callable so a class attribute does not bind it as a method."""
+    return None if func is None else staticmethod(func)
+
+
 def _sync_single_query(form: Any, label_for: Callable[[Any], str]) -> None:
     """Clear the value of an emptied query, or fill an empty query with the label.
 
@@ -568,6 +581,7 @@ def _build_single_inner_form(
     query_render_kw: dict[str, Any] | None,
     listbox_render_kw: dict[str, Any] | None,
     value_render_kw: dict[str, Any] | None,
+    remove_label: Callable[[Any], str] | None,
 ) -> type[HtmxForm]:
     """Construct the inner form class for a single combobox."""
     query_render_kw = _query_render_kw(placeholder, query_render_kw)
@@ -605,7 +619,7 @@ def _build_single_inner_form(
         HtmxForm.post_process(self, formdata)
 
     attrs["post_process"] = post_process
-
+    attrs["_remove_label"] = _static_or_none(remove_label)
     attrs["Meta"] = _InnerMeta
     return type("_ComboboxSingleInnerForm", (HtmxForm,), attrs)
 
@@ -679,11 +693,11 @@ class ComboboxSingleField(ComboboxField):
             search_label=search_label,
             query_widget=query_widget or QueryInputWidget(),
             listbox_widget=listbox_widget or ListboxWidget(),
-            value_widget=value_widget
-            or SingleChipWidget(label_for=label_for, remove_label=remove_label),
+            value_widget=value_widget or SingleChipWidget(label_for=label_for),
             query_render_kw=query_render_kw,
             listbox_render_kw=listbox_render_kw,
             value_render_kw=value_render_kw,
+            remove_label=remove_label,
         )
         super().__init__(inner_form_class, label=label, **kwargs)
         self.validators = list(validators or [])
@@ -711,6 +725,7 @@ def _build_multi_inner_form(
     query_render_kw: dict[str, Any] | None,
     listbox_render_kw: dict[str, Any] | None,
     chips_render_kw: dict[str, Any] | None,
+    remove_label: Callable[[Any], str] | None,
 ) -> type[HtmxForm]:
     """Construct the inner form class for a multi combobox."""
     query_render_kw = _query_render_kw(placeholder, query_render_kw)
@@ -746,6 +761,7 @@ def _build_multi_inner_form(
     if search_label is not None:
         attrs["search"] = ButtonField(search_label).triggers("suggestions")
 
+    attrs["_remove_label"] = _static_or_none(remove_label)
     attrs["Meta"] = _InnerMeta
     return type("_ComboboxMultiInnerForm", (HtmxForm,), attrs)
 
@@ -820,10 +836,11 @@ class ComboboxMultiField(ComboboxField):
             search_label=search_label,
             query_widget=query_widget or QueryInputWidget(),
             listbox_widget=listbox_widget or ListboxWidget(multi=True),
-            chips_widget=chips_widget or ChipsWidget(remove_label=remove_label),
+            chips_widget=chips_widget or ChipsWidget(),
             query_render_kw=query_render_kw,
             listbox_render_kw=listbox_render_kw,
             chips_render_kw=chips_render_kw,
+            remove_label=remove_label,
         )
         super().__init__(inner_form_class, label=label, **kwargs)
         self.validators = list(validators or [])

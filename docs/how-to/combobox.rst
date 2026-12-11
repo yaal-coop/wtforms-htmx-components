@@ -423,7 +423,8 @@ which is for the single field only.
    * - ``remove_label``
      - Optional ``(label) -> str`` for the accessible name of a chip's
        remove button, for example ``lambda label: f"Retirer {label}"``.
-       Default: ``"Remove <label>"``.
+       Default: ``"Remove <label>"``. A custom chips widget uses it too,
+       unless the widget gets its own ``remove_label``.
    * - ``query_widget`` / ``listbox_widget`` /
        ``value_widget`` (single) / ``chips_widget`` (multi)
      - Widgets of the parts. Defaults:

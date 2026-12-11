@@ -16,6 +16,7 @@ from wtforms.validators import ReadOnly
 from wtforms.validators import ValidationError
 from wtforms_htmx import HtmxForm
 
+from wtforms_htmx_components import ChipsWidget
 from wtforms_htmx_components import ComboboxField
 from wtforms_htmx_components import ComboboxMultiField
 from wtforms_htmx_components import ComboboxSingleField
@@ -804,6 +805,28 @@ def test_single_remove_label_is_configurable():
         _formdata({"country-value": "FR"})
     )
     assert 'aria-label="Retirer France"' in str(form.country())
+
+
+class _CustomChipsWidget(ChipsWidget):
+    pass
+
+
+def test_remove_label_applies_to_a_custom_chips_widget():
+    """A custom chips widget without remove_label uses the field's."""
+    form = _multi_form_class(
+        chips_widget=_CustomChipsWidget(),
+        remove_label=lambda label: f"Retirer {label}",
+    )(_formdata({"countries-value": ["FR"]}))
+    assert 'aria-label="Retirer France"' in str(form.countries())
+
+
+def test_widget_remove_label_wins_over_the_field_one():
+    """The widget's own remove_label wins over the field's."""
+    form = _multi_form_class(
+        chips_widget=ChipsWidget(remove_label=lambda label: f"Enlever {label}"),
+        remove_label=lambda label: f"Retirer {label}",
+    )(_formdata({"countries-value": ["FR"]}))
+    assert 'aria-label="Enlever France"' in str(form.countries())
 
 
 class _PrefixTranslations:

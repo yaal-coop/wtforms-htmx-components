@@ -6,6 +6,8 @@ Version 0.4.0
 
 Unreleased
 
+- The ``remove_label`` of the field also applies to a custom chips widget
+  without its own ``remove_label``.
 - A ``Disabled`` combobox fails the validation on a forged suggestion or
   remove click. Before, the click changed the value.
 - ``combobox.js``: :kbd:`Enter` no longer picks a suggestion after
