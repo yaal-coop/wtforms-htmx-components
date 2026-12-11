@@ -233,6 +233,9 @@ class SingleChipWidget(_ChipRenderer):
         return Markup(f"<div {html_params(**attrs)}>{chip}</div>")
 
 
+_QUERY_ATTRS = frozenset({"aria-invalid", "aria-describedby", "aria-required"})
+
+
 class ComboboxWidget:
     """Render the parts of a combobox in a ``<div data-combobox>``.
 
@@ -240,19 +243,31 @@ class ComboboxWidget:
     and the listbox. The chips of a multi combobox show before the query
     input. Without ``search_label``, the search button is left out. A
     read-only or disabled field renders its stored values only.
+
+    ``aria-invalid``, ``aria-describedby`` and ``aria-required`` go to the
+    query input, the element that has the focus. A read-only or disabled
+    field keeps them on the ``<div>``.
     """
 
     def __call__(self, field: Any, **kwargs: Any) -> Markup:
         attrs: dict[str, Any] = {"data-combobox": True}
-        attrs.update(kwargs)
+        query_attrs: dict[str, Any] = {}
+        for key, value in kwargs.items():
+            if key.replace("_", "-") in _QUERY_ATTRS:
+                query_attrs[key] = value
+            else:
+                attrs[key] = value
+
         if field.flags.readonly or field.flags.disabled:
+            # No query input: the <div> keeps the error attributes.
+            attrs.update(query_attrs)
             return Markup(f"<div {html_params(**attrs)}>{field.value()}</div>")
 
         search = field.search() if "search" in field.form else ""
         return Markup(
             f"<div {html_params(**attrs)}>"
             f"{field.value()}"
-            f"{field.query()}"
+            f"{field.query(**query_attrs)}"
             f"{search}"
             f"{field.suggestions()}"
             f"</div>"

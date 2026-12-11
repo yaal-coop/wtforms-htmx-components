@@ -593,6 +593,17 @@ def test_widget_marks_the_wrapper_with_data_combobox():
     assert str(F(obj=_State(country="FR")).country()).startswith("<div data-combobox>")
 
 
+def test_aria_error_attributes_go_to_the_query_input():
+    """aria-invalid and aria-describedby go to the query input, not the div."""
+    form = _MultiForm()
+    html = str(form.countries(aria_invalid="true", aria_describedby="err", class_="x"))
+    assert html.startswith('<div class="x" data-combobox>')
+    query = re.search(r'<input [^>]*name="countries-query"[^>]*>', html).group()
+    assert 'aria-invalid="true"' in query
+    assert 'aria-describedby="err"' in query
+    assert html.count("aria-invalid") == 1
+
+
 def test_remove_buttons_have_data_combobox_remove():
     """The single and multi chips' × buttons have data-combobox-remove."""
     single = str(_SingleForm(obj=_State(country="FR")).country.value())
@@ -1329,3 +1340,12 @@ def test_min_query_length_ignores_a_shorter_query():
     assert _values(form.country) == []
     form = F(_formdata({"country-query": "fr", "country-value": ""}))
     assert _values(form.country) == ["FR"]
+
+
+def test_locked_field_keeps_aria_error_attributes_on_the_div():
+    """A read-only field has no query input: the div keeps the error attributes."""
+    form = _readonly_multi_form_class()(obj=SimpleNamespace(countries=["FR"]))
+    html = str(form.countries(aria_invalid="true", aria_describedby="err"))
+    root = html.split(">", 1)[0]
+    assert 'aria-invalid="true"' in root
+    assert 'aria-describedby="err"' in root
