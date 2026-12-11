@@ -11,7 +11,7 @@ Composite fields
 .. autoclass:: ComboboxMultiField
 
 .. autoclass:: ComboboxField
-    :members: label_for
+    :members: label_for, pending_query
 
 Sub-widgets
 -----------
@@ -37,3 +37,5 @@ Validators
 ----------
 
 .. autoclass:: MaxItems
+
+.. autoclass:: NoPendingQuery

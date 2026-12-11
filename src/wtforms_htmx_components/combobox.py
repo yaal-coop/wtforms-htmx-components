@@ -471,6 +471,11 @@ class ComboboxField(FormField):
         """The ``label_for`` callable given to the constructor."""
         return self._label_for
 
+    @property
+    def pending_query(self) -> str:
+        """The text typed in the query input but not picked, or ``""``."""
+        return (self.form.query.data or "").strip()
+
     def _stored_values(self) -> list[str]:
         return _values_list(self.form.value.data)
 
@@ -689,6 +694,16 @@ class ComboboxSingleField(ComboboxField):
 
     def _to_storage(self, data: Any) -> Any:
         return self._value_for(data)
+
+    @property
+    def pending_query(self) -> str:
+        """The query text, unless it is the label of the stored value."""
+        query = super().pending_query
+        value = self.form.value.data
+        if value and query == str(self._label_for(value)).strip():
+            return ""
+
+        return query
 
     @property
     def data(self) -> Any:

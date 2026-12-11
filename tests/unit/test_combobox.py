@@ -22,6 +22,7 @@ from wtforms_htmx_components import ComboboxField
 from wtforms_htmx_components import ComboboxMultiField
 from wtforms_htmx_components import ComboboxSingleField
 from wtforms_htmx_components import MaxItems
+from wtforms_htmx_components import NoPendingQuery
 
 NAME_BY_CODE = {"FR": "France", "DE": "Germany", "JP": "Japan"}
 CODES = list(NAME_BY_CODE)
@@ -1370,6 +1371,57 @@ def test_min_query_length_ignores_a_shorter_query():
     assert _values(form.country) == []
     form = F(_formdata({"country-query": "fr", "country-value": ""}))
     assert _values(form.country) == ["FR"]
+
+
+@pytest.mark.parametrize(
+    ("formdata", "errors"),
+    [
+        ({"countries-query": "", "countries-value": ["FR"]}, []),
+        ({"countries-query": "  ", "countries-value": ["FR"]}, []),
+        (
+            {"countries-query": "ger", "countries-value": ["FR"]},
+            ['Pick "ger" in the list, or clear it.'],
+        ),
+    ],
+)
+def test_no_pending_query_multi(formdata, errors):
+    """A multi combobox with unpicked text fails NoPendingQuery."""
+    form = _multi_form_class(validators=[NoPendingQuery()])(_formdata(formdata))
+    form.validate()
+    assert form.countries.errors == errors
+
+
+@pytest.mark.parametrize(
+    ("formdata", "valid"),
+    [
+        ({"country-query": "France", "country-value": "FR"}, True),
+        ({"country-query": " France ", "country-value": "FR"}, True),
+        ({"country-query": "", "country-value": "FR"}, True),
+        ({"country-query": "Fran", "country-value": "FR"}, False),
+        ({"country-query": "ger", "country-value": ""}, False),
+    ],
+)
+def test_no_pending_query_single(formdata, valid):
+    """A single combobox passes when its query is empty or the label of its value."""
+    form = _single_form_class(validators=[NoPendingQuery()])(_formdata(formdata))
+    assert form.validate() is valid
+
+
+def test_no_pending_query_passes_on_a_disabled_field():
+    """A disabled field posts no query and passes NoPendingQuery."""
+    form = _multi_form_class(validators=[Disabled(), NoPendingQuery()])(
+        _formdata({}), obj=SimpleNamespace(countries=["FR"])
+    )
+    assert form.validate()
+
+
+def test_no_pending_query_custom_message():
+    """The message can use the %(query)s placeholder."""
+    form = _multi_form_class(validators=[NoPendingQuery("« %(query)s » ?")])(
+        _formdata({"countries-query": "ger"})
+    )
+    form.validate()
+    assert form.countries.errors == ["« ger » ?"]
 
 
 def test_locked_field_keeps_aria_error_attributes_on_the_div():

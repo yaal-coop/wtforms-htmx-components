@@ -468,6 +468,27 @@ This one validator does two things:
 - **Listbox cap**: once 5 values are picked, the listbox shows no more
   suggestions. The user cannot pick a sixth value.
 
+Reject text that was not picked
+-------------------------------
+
+The text of the query input is not a value: only a picked suggestion
+is. By default, a form submitted with text left in the query input
+drops that text. :class:`~wtforms_htmx_components.NoPendingQuery` makes
+the validation fail instead, so the user sees the text was not saved:
+
+.. code-block:: python
+
+    from wtforms_htmx_components import ComboboxMultiField, NoPendingQuery
+
+    countries = ComboboxMultiField(
+        "Countries", suggest=catalog_search, validators=[NoPendingQuery()]
+    )
+
+A single combobox passes when its query is the label of its value. With
+``allow_custom_value``, the user picks the create option to add the
+text. ``field.pending_query`` gives the text that was not picked, for
+example to show a hint in a template.
+
 Make the field read-only
 ------------------------
 

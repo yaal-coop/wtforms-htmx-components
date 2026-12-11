@@ -1,4 +1,4 @@
-"""Validators for list fields."""
+"""Validators for list fields and comboboxes."""
 
 from __future__ import annotations
 
@@ -52,3 +52,29 @@ class MaxItems:
         """Return the smallest ``max`` across all ``MaxItems`` in ``validators``, or ``None``."""
         caps = [v.max for v in validators or [] if isinstance(v, cls)]
         return min(caps) if caps else None
+
+
+class NoPendingQuery:
+    """Check that a combobox has no text typed but not picked.
+
+    The text of the query input is not a value: only a picked suggestion
+    is. Without this validator, the text is dropped without a word. With
+    ``allow_custom_value``, the user still picks the create option to add
+    the text. A single combobox passes when the text is the label of its
+    value. ``message`` can use the ``%(query)s`` placeholder. The default
+    message goes through the translations of the form.
+    """
+
+    def __init__(self, message: str | None = None) -> None:
+        self.message = message
+
+    def __call__(self, form: Any, field: Any) -> None:
+        query = field.pending_query
+        if not query:
+            return
+
+        message = self.message
+        if message is None:
+            message = field.gettext('Pick "%(query)s" in the list, or clear it.')
+
+        raise ValidationError(message % {"query": query})

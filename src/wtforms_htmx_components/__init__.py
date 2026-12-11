@@ -11,6 +11,7 @@ from .combobox import ListboxWidget
 from .combobox import QueryInputWidget
 from .combobox import SingleChipWidget
 from .validators import MaxItems
+from .validators import NoPendingQuery
 
 __all__ = [
     "ChipsWidget",
@@ -20,6 +21,7 @@ __all__ = [
     "ComboboxWidget",
     "ListboxWidget",
     "MaxItems",
+    "NoPendingQuery",
     "QueryInputWidget",
     "SingleChipWidget",
 ]

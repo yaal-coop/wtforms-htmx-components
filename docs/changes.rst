@@ -6,6 +6,8 @@ Version 0.4.0
 
 Unreleased
 
+- The ``NoPendingQuery`` validator rejects text typed in the query input
+  but not picked. ``field.pending_query`` gives this text.
 - ``custom_value_case_sensitive=True`` offers the create option for a
   query that matches a label in another case, for case-sensitive values
   such as OAuth scopes.
